@@ -50,6 +50,17 @@ class ReservoirReplayBuffer:
             raise ValueError("features and targets must contain the same number of samples")
         if features.device.type != "cpu" or targets.device.type != "cpu":
             raise ValueError("replay samples must reside on CPU")
+        if self._features:
+            if (
+                features.shape[1:] != self._features[0].shape
+                or features.dtype != self._features[0].dtype
+            ):
+                raise ValueError("feature shape and dtype must remain consistent across batches")
+            if (
+                targets.shape[1:] != self._targets[0].shape
+                or targets.dtype != self._targets[0].dtype
+            ):
+                raise ValueError("target shape and dtype must remain consistent across batches")
 
         for feature, target in zip(features, targets, strict=True):
             self._seen_samples += 1
