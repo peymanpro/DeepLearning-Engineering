@@ -82,9 +82,7 @@ def test_mlflow_tracker_logs_run_configuration_and_training_epochs(fake_mlflow) 
     assert fake_mlflow.experiment_name == "unit-tests"
     assert fake_mlflow.tracking_uri == "file:///tmp/mlruns"
     assert fake_mlflow.started[0]["run_name"] == "mlp-baseline"
-    assert fake_mlflow.params == [
-        {"learning_rate": "0.001", "optimizer": "AdamW"}
-    ]
+    assert fake_mlflow.params == [{"learning_rate": "0.001", "optimizer": "AdamW"}]
     metrics, step = fake_mlflow.metrics[0]
     assert step == 2
     assert metrics["train/loss"] == pytest.approx(0.35)
