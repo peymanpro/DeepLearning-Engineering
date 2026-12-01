@@ -27,12 +27,12 @@ The current codebase contains a first CPU-oriented engineering slice:
 - Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts, supported by structured runtime/dataset/split provenance metadata.
 - Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
 - Optional FastAPI tensor-classification API with health and batch-prediction endpoints.
-- A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
+- A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, finite-value guards, sample-weighted gradient accumulation (including incomplete final windows), and mixed precision (CPU/CUDA BF16 and CUDA FP16 with GradScaler).
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
-- Continual-learning metrics (backward transfer, forward transfer, and average forgetting), bounded reservoir replay memory, and diagonal empirical-Fisher EWC.
+- A sequential task-learning runner with a stage-by-task accuracy matrix, backward/forward transfer and average-forgetting metrics, bounded reservoir replay memory, and diagonal empirical-Fisher EWC.
 
-These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. Group and chronological splits prevent specific forms of entity/time leakage, but domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer; task-stream orchestration and benchmark comparisons are still pending.
+These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. Group and chronological splits prevent specific forms of entity/time leakage, but domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer. The sequential runner is a protocol scaffold, not evidence of benchmark performance; standard task-stream datasets, controlled replay/EWC comparisons, repeated-seed statistics, and broader continual-learning baselines remain pending.
 
 ## Engineering principles
 
@@ -55,11 +55,11 @@ Create an isolated Python 3.11–3.14 environment, then install the project and 
 python -m venv .venv
 # Activate the environment for your operating system.
 python -m pip install --upgrade pip
-python -m pip install -e ".[pytorch,tabular,metrics,vision,tracking,dev]"
+python -m pip install -e ".[pytorch,tabular,metrics,dev]"
 pytest
 ```
 
-For a platform-specific CPU, CUDA, or accelerator build, install PyTorch using the [official selector](https://pytorch.org/get-started/locally/) and then install the project development extras. The CI integration job uses the official CPU wheel index.
+For a platform-specific CPU, CUDA, or accelerator build, install PyTorch using the [official selector](https://pytorch.org/get-started/locally/) and then install the project extras. Add optional integrations only when needed: `vision` for TorchVision, `tracking` for MLflow, and `serving` for FastAPI/Uvicorn. The CI integration job uses the official CPU wheel index.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation](docs/) for implementation contracts.
 
@@ -67,7 +67,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation
 
 **Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI is configured with a Python compatibility matrix and a dedicated CPU-PyTorch integration job; the latest pull-request run is the source of truth for current validation status.
 
-Not yet implemented: broad real-world data ingestion and leakage controls, CNN/residual/sequence/Transformer architecture coverage, MLflow/Hydra/Optuna integrations, AMP/distributed training, standard continual-learning benchmark task streams and replay comparisons, EWC consolidation strategies, interpretability, model serving, and ONNX deployment. They remain roadmap work rather than implied functionality.
+Not yet implemented: large-scale streaming ingestion and domain-specific leakage checks; a standalone CNN family beyond the TorchVision ResNet-18 adapter; richer experiment configuration and Optuna/Hydra tuning; distributed training; benchmark-backed continual-learning comparisons and advanced replay/EWC consolidation; saliency/Grad-CAM; preprocessing-bundle and sequence/image serving contracts; production authentication/observability; and ONNX export/quantization. CUDA FP16 is implemented but is not exercised by the CPU-only CI job. These remain roadmap work rather than implied functionality.
 
 ## Documentation
 
