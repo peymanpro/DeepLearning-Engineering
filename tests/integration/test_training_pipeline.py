@@ -80,3 +80,47 @@ def test_checkpoint_resume_matches_uninterrupted_training(tmp_path) -> None:
     resumed.fit(resumed_train, resumed_validation, epochs=1, start_epoch=4)
     for name, tensor in resumed.model.state_dict().items():
         assert torch.equal(expected_state[name], tensor)
+
+
+def test_tabular_training_uses_validation_and_preserves_final_test_holdout() -> None:
+    np = pytest.importorskip("numpy")
+    pd = pytest.importorskip("pandas")
+    pytest.importorskip("sklearn")
+
+    from deep_learning_engineering.data import prepare_tabular_classification
+
+    row_count = 240
+    signal = np.linspace(-3.0, 3.0, row_count, dtype=np.float32)
+    frame = pd.DataFrame(
+        {
+            "signal": signal,
+            "signal_abs": np.abs(signal),
+            "segment": np.where(np.arange(row_count) % 2 == 0, "A", "B"),
+            "target": np.where(signal > 0.0, "positive", "negative"),
+        }
+    )
+    prepared = prepare_tabular_classification(
+        frame,
+        target_column="target",
+        validation_fraction=0.15,
+        test_fraction=0.15,
+        seed=17,
+    )
+    loaders = prepared.create_loaders(batch_size=24, seed=17)
+    assert loaders.test is not None
+
+    torch.manual_seed(17)
+    model = MLPClassifier(
+        input_dim=len(prepared.transformed_feature_names),
+        num_classes=len(prepared.class_names),
+        hidden_dims=(16,),
+    )
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.02)
+    trainer = Trainer(model, optimizer, torch.nn.CrossEntropyLoss(), device="cpu")
+    history = trainer.fit(loaders.train, loaders.validation, epochs=8)
+    final_test_metrics = trainer.evaluate(loaders.test)
+
+    assert len(history) == 8
+    assert final_test_metrics.samples == len(prepared.test_dataset)  # type: ignore[arg-type]
+    assert final_test_metrics.accuracy is not None
+    assert final_test_metrics.accuracy >= 0.9
