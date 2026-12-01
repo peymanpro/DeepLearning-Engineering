@@ -132,9 +132,7 @@ def split_indices(
         ):
             split_position -= 1
         if split_position == 0:
-            raise ValueError(
-                "chronological split cannot keep equal order values in one partition"
-            )
+            raise ValueError("chronological split cannot keep equal order values in one partition")
         train = ordered_indices[:split_position]
         validation = ordered_indices[split_position:]
 
@@ -226,9 +224,7 @@ def split_train_validation_test_indices(
     test_count = max(int(np.ceil(sample_count * test_fraction)), 1)
     train_count = sample_count - validation_count - test_count
     if train_count < 1:
-        raise ValueError(
-            "fractions and sample_count must leave at least one training sample"
-        )
+        raise ValueError("fractions and sample_count must leave at least one training sample")
 
     indices = np.arange(sample_count, dtype=np.int64)
     if strategy in ("random", "stratified"):
@@ -313,10 +309,7 @@ def split_train_validation_test_indices(
 
         # Do not place observations with the same time/order key on opposite
         # sides of a partition boundary. This may change realized row counts.
-        while (
-            train_boundary > 0
-            and sorted_order[train_boundary - 1] == sorted_order[train_boundary]
-        ):
+        while train_boundary > 0 and sorted_order[train_boundary - 1] == sorted_order[train_boundary]:
             train_boundary -= 1
         validation_boundary = train_boundary + validation_count
         while (
@@ -346,9 +339,7 @@ def split_train_validation_test_indices(
         or partition_sets[1].intersection(partition_sets[2])
     ):
         raise RuntimeError("split strategy produced overlapping partitions")
-    if partition_sets[0].union(partition_sets[1], partition_sets[2]) != set(
-        range(sample_count)
-    ):
+    if partition_sets[0].union(partition_sets[1], partition_sets[2]) != set(range(sample_count)):
         raise RuntimeError("split strategy did not partition every source row")
 
     return DatasetPartitions(
