@@ -7,7 +7,7 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from deep_learning_engineering.training.engine import EpochMetrics, EpochRecord
+from deep_learning_engineering.training.engine import EpochMetrics, EpochRecord  # noqa: E402
 
 
 class FakeMLflow(types.ModuleType):
