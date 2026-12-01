@@ -44,6 +44,7 @@ class Trainer:
         optimizer: Optimizer,
         loss_fn: Callable[[Tensor, Tensor], Tensor],
         *,
+        training_loss_fn: Callable[[Tensor, Tensor], Tensor] | None = None,
         device: str | torch.device = "cpu",
         grad_clip_norm: float | None = None,
     ) -> None:
@@ -60,6 +61,7 @@ class Trainer:
         self.model = model.to(self.device)
         self.optimizer = optimizer
         self.loss_fn = loss_fn
+        self.training_loss_fn = training_loss_fn
         self.grad_clip_norm = grad_clip_norm
 
     def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
@@ -88,7 +90,12 @@ class Trainer:
                     raise FloatingPointError(
                         "non-finite model output encountered; optimizer step aborted"
                     )
-                loss = self.loss_fn(logits, targets)
+                loss_function = (
+                    self.training_loss_fn
+                    if training and self.training_loss_fn is not None
+                    else self.loss_fn
+                )
+                loss = loss_function(logits, targets)
                 if loss.ndim != 0:
                     raise ValueError("loss_fn must return a scalar mean loss")
                 if not bool(torch.isfinite(loss)):
