@@ -2,7 +2,7 @@
 
 ## Scope
 
-The package currently provides two data paths: a validated in-memory tensor classification dataset and an optional CSV-to-tensor tabular classification pipeline. The tabular path supports random, stratified, group-aware, and chronological train/validation splits, then fits preprocessing on training rows only. See [the tabular pipeline guide](tabular-pipeline.md) for its API and boundaries.
+The package provides two data paths: a validated in-memory tensor classification dataset and an optional CSV-to-tensor tabular classification pipeline. The tabular path supports random, stratified, group-aware, and chronological partitions. Preprocessing is fitted on training rows only. See [the tabular pipeline guide](tabular-pipeline.md) for its API and boundaries.
 
 This is not a general-purpose distributed/streaming ingestion system. The current dense one-hot path is intended for small-to-medium tabular data, not very high-cardinality sparse features.
 
@@ -16,20 +16,23 @@ This is not a general-purpose distributed/streaming ingestion system. The curren
 - CPU-resident tensors; device transfer happens in the training loop.
 - Finite feature values and non-negative class identifiers.
 
-The dataset rejects mismatched sample counts, invalid dimensions, unsupported dtypes, non-finite inputs, and GPU-resident tensors. It keeps contiguous tensor views for efficient batch access. It does not silently impute, normalize, cast, or remove samples.
+The dataset rejects mismatched sample counts, invalid dimensions, unsupported dtypes, non-finite inputs, and GPU-resident tensors. It owns a snapshot of the supplied tensors so later caller mutations do not alter the dataset. It does not silently impute, normalize, cast, or remove samples.
 
 ## Split and loader contract
 
-`create_classification_loaders` performs a seeded random split with a distinct validation subset and a separately seeded training shuffle generator. The returned `DataLoaders` object records the sample counts in both partitions.
+`create_classification_loaders` performs a seeded random train/validation split for IID map-style data. It records source indices and uses a separate seeded generator for training shuffle.
 
-The original create_classification_loaders helper is appropriate for IID map-style data. For tabular classification data requiring more careful partitions, use split_indices or prepare_tabular_classification. Neither path is a substitute for:
+For more deliberate tabular partitioning:
 
-- Group-aware splits when observations from one entity must not cross partitions.
-- Time-aware splits for temporal prediction.
-- Stratified sampling when class representation must be controlled.
-- Dataset-specific leakage checks and preprocessing fitted only on training data.
+- `split_indices` creates a two-way train/validation partition.
+- `split_train_validation_test_indices` creates three disjoint partitions when a final holdout is required.
+- Both helpers support random, stratified, group-aware, and chronological strategies.
 
-For those cases, callers must supply a domain-appropriate partition strategy. Do not select a split method solely for convenience.
+`prepare_tabular_classification` accepts `test_fraction`. When omitted, it preserves the two-way train/validation behavior. When supplied, it creates `train_dataset`, `validation_dataset`, and `test_dataset`. The corresponding `DataLoaders.test` is optional and is `None` for two-way preparation.
+
+The final test partition must remain outside model fitting, hyperparameter selection, early stopping, and threshold selection. Use validation data for those decisions; evaluate the test loader only after the modelling choices are fixed.
+
+Group and chronological splitting prevent specific forms of leakage, but are not universal leakage detectors. Callers remain responsible for domain-specific boundaries such as patient, customer, device, site, household, or overlapping time windows.
 
 ## Example
 
@@ -53,4 +56,4 @@ loaders = create_classification_loaders(
 )
 ```
 
-This example creates tensors to demonstrate the interface; it is not a real-world data ingestion recipe. Real projects should preserve dataset identity, preprocessing state, and split provenance alongside each experiment.
+This example creates tensors to demonstrate the core interface; it is not a real-world data ingestion recipe. Real projects should preserve dataset identity, preprocessing state, and split provenance alongside each experiment.
