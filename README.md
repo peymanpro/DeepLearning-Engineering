@@ -24,6 +24,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - Configurable PyTorch MLP and GRU/LSTM sequence classifiers, including packed variable-length sequences.
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
+- Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts.
 - A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
@@ -42,7 +43,7 @@ These capabilities are intentionally scoped. The tabular pipeline handles local 
 
 ## Technology
 
-Python 3.11–3.14, PyTorch (optional installation extra), NumPy, pandas and scikit-learn (optional tabular extra), TorchMetrics (optional metrics extra), TorchVision (optional vision extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
+Python 3.11–3.14, PyTorch (optional installation extra), NumPy, pandas and scikit-learn (optional tabular extra), TorchMetrics (optional metrics extra), TorchVision (optional vision extra), MLflow (optional tracking extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
 
 ## Quick start
 
@@ -52,7 +53,7 @@ Create an isolated Python 3.11–3.14 environment, then install the project and 
 python -m venv .venv
 # Activate the environment for your operating system.
 python -m pip install --upgrade pip
-python -m pip install -e ".[pytorch,tabular,metrics,vision,dev]"
+python -m pip install -e ".[pytorch,tabular,metrics,vision,tracking,dev]"
 pytest
 ```
 
@@ -72,6 +73,7 @@ Not yet implemented: broad real-world data ingestion and leakage controls, CNN/r
 - [Data contracts and loading](docs/data-engineering/data-contracts.md)
 - [Training, evaluation, and recovery](docs/training/training-lifecycle.md)
 - [Classification metrics and calibration](docs/evaluation/classification.md)
+- [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
 - [Continual-learning documentation](docs/continual-learning/README.md)
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision records](docs/decisions/)
