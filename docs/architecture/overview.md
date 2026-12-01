@@ -10,35 +10,39 @@ The architecture is incremental: introduce a module or interface when an impleme
 
 | Package | Responsibility | Current implementation |
 |---|---|---|
-| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification dataset and deterministic DataLoaders |
-| models | Reusable neural network components | Configurable PyTorch MLP classifier |
-| training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, callable losses, atomic checkpoints |
-| continual_learning | Task streams, replay strategies, regularization, and forgetting analysis | Reservoir replay, diagonal empirical-Fisher EWC, and transfer/forgetting metrics |
+| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification data; deterministic loaders; random, stratified, group-aware and chronological splits; train-fitted CSV tabular preprocessing |
+| models | Reusable neural network components | MLP, GRU/LSTM, Transformer encoder, and optional TorchVision ResNet-18 classifier |
+| training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, mixed precision, accumulation, and atomic checkpoints |
+| evaluation | Model quality diagnostics | Optional TorchMetrics multiclass classification reports and calibration error |
+| experiments | Run provenance and experiment tracking | Runtime/dataset/split metadata and optional MLflow adapter |
+| continual_learning | Task sequence evaluation, replay, regularization, and forgetting analysis | Sequential task runner, reservoir replay, diagonal empirical-Fisher EWC, BWT/FWT/average forgetting |
+| serving | Inference artifact and API boundaries | Versioned state-dict model artifacts and optional FastAPI tensor-classification API |
 | utils | Shared runtime utilities | Python/NumPy/PyTorch seed initialization |
 
-The current table describes code that exists today. CNNs, Transformers, broad data ingestion, experiment tracking, serving, and other planned areas are not yet implemented.
+This table describes implemented components, not general production readiness. The tabular pipeline is a local dense CSV path; the task runner is a basic sequential protocol; the API is an inference adapter without production authentication or observability.
 
 ## Dependency direction
 
-- Data contracts should remain independent of experiment tracking and serving.
-- Models depend on PyTorch and narrowly scoped shared utilities.
+- Data contracts and data preparation must not depend on experiment tracking or serving.
+- Models depend on PyTorch and narrowly scoped shared utilities. TorchVision is isolated to the optional ResNet adapter.
 - Training coordinates models, data, optimization, and evaluation through explicit interfaces.
-- Continual-learning methods reuse data, model, training, and evaluation contracts without owning those packages.
+- Evaluation metrics use established metric libraries where appropriate rather than reimplementing standard metrics.
 - Experiments compose the package; they must not become hidden dependencies of the package.
+- Continual-learning algorithms reuse data, model, training, and evaluation contracts.
 - Serving consumes model artifacts and inference contracts, not training internals.
-- Optional integrations (tracking, tuning, model hubs, and serving frameworks) sit behind narrow boundaries and are introduced only when required.
+- Optional integrations (tabular tooling, metrics, vision, tracking, and serving frameworks) are installed only when needed.
 
 ## Framework strategy
 
-PyTorch is the primary framework for tensor operations, automatic differentiation, modules, optimizers, and device execution. These capabilities should be used rather than duplicated.
+PyTorch is the primary framework for tensor operations, automatic differentiation, modules, optimizers, mixed precision, and device execution. These capabilities are used rather than duplicated.
 
-PyTorch is an optional installation extra in the base package metadata. This keeps package installation lightweight and lets users select a platform-appropriate CPU/CUDA/accelerator wheel. Components that require PyTorch import it only when their module is used and document the required extra.
+PyTorch is an optional installation extra in the base package metadata so users can choose a platform-appropriate CPU/CUDA/accelerator wheel. Components that require PyTorch document that requirement. TorchVision, pandas/scikit-learn, TorchMetrics, MLflow, and FastAPI/Uvicorn are separated into their own optional extras.
 
-NumPy is used only where appropriate for numerical/data utilities and optional reproducibility integration. It is not a mandate to implement a second deep learning framework.
+NumPy is used for appropriate numerical/data utilities and optional reproducibility integration. It is not a mandate to implement a second deep learning framework.
 
 ## Runtime and reproducibility
 
-CPU is the baseline execution target for lightweight tests and small integration cases. Accelerator availability must be detected or configured explicitly; code must not assume CUDA.
+CPU is the baseline execution target for lightweight tests and small integration cases. Accelerator availability must be detected or configured explicitly; code must not assume CUDA. CUDA FP16 is implemented but requires hardware-specific execution validation beyond CPU CI.
 
 Experiments should capture configuration, random seeds/states, data identity/splits, software versions, device/runtime information, and relevant artifacts. Exact deterministic behavior can still depend on kernels, devices, and data-loader worker behavior.
 
