@@ -23,7 +23,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 **Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
-**Validation evidence (2026-12-02):** CI passes on Python 3.11–3.14. The dedicated CPU-PyTorch job passes the full suite (90 passed, 1 CUDA-dependent skip) and builds the distribution.
+**Validation evidence (2026-12-02):** CI passes on Python 3.11–3.14. The dedicated CPU-PyTorch job passes the full suite (100 passed, 1 CUDA-dependent skip) and builds both distributions.
 
 ## Milestone 2 — Reliable training lifecycle
 
@@ -40,15 +40,18 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 ## Milestone 3 — Experimental methodology and diagnostics
 
-- [ ] Define versioned experiment configurations and baseline conventions.
+- [x] Define a schema-versioned JSON experiment configuration with validation, round-trip parsing, and atomic persistence.
+- [ ] Define shared baseline protocol conventions and multi-run comparison methodology.
 - [x] Add baseline training loss and classification accuracy measurements.
 - [x] Add accuracy, macro precision/recall/F1, per-class support, confusion matrix, and a binned ECE report through TorchMetrics.
 - [ ] Add reliability diagrams, subgroup diagnostics, threshold analysis, and deeper error analysis.
 - [ ] Add controlled optimizer and learning-rate experiments.
 - [x] Add an optional MLflow adapter for parameters, epoch metrics, run configuration, and artifacts.
+- [x] Add a tabular classification runner that seeds model construction, selects the best validation-loss checkpoint, evaluates the held-out test partition once, and writes a versioned model artifact.
+- [x] Integrate the experiment runner with optional MLflow logging for configuration, provenance, epoch/final metrics, and model artifacts.
 - [x] Add structured runtime, device, library-version, random-seed, dataset, and split-fingerprint metadata capture.
-- [ ] Add a standardized experiment configuration schema and automated code-revision capture.
-- [ ] Record measured experiment results, environment, and limitations.
+- [ ] Add automatic code-revision detection and configurable scheduler/early-stopping policies.
+- [ ] Record measured benchmark results across repeated seeds, including environment and limitations.
 
 ## Milestone 4 — Data engineering and model architectures
 
