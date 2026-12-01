@@ -65,6 +65,12 @@ def split_indices(
         raise ValueError("seed must be non-negative")
     if strategy not in ("random", "stratified", "group", "chronological"):
         raise ValueError(f"unsupported split strategy: {strategy}")
+    if strategy != "stratified" and labels is not None:
+        raise ValueError("labels can only be supplied for a stratified split")
+    if strategy != "group" and groups is not None:
+        raise ValueError("groups can only be supplied for a group split")
+    if strategy != "chronological" and order is not None:
+        raise ValueError("order can only be supplied for a chronological split")
 
     indices = np.arange(sample_count, dtype=np.int64)
     if strategy == "random":
