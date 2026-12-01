@@ -124,8 +124,19 @@ def split_indices(
             max(int(np.ceil(sample_count * validation_fraction)), 1),
             sample_count - 1,
         )
-        train = ordered_indices[:-validation_count]
-        validation = ordered_indices[-validation_count:]
+        split_position = sample_count - validation_count
+        while (
+            split_position > 0
+            and order_values[ordered_indices[split_position - 1]]
+            == order_values[ordered_indices[split_position]]
+        ):
+            split_position -= 1
+        if split_position == 0:
+            raise ValueError(
+                "chronological split cannot keep equal order values in one partition"
+            )
+        train = ordered_indices[:split_position]
+        validation = ordered_indices[split_position:]
 
     train_tuple = tuple(int(index) for index in train)
     validation_tuple = tuple(int(index) for index in validation)
@@ -297,9 +308,29 @@ def split_train_validation_test_indices(
         if bool(np.asarray(order_values != order_values).any()):
             raise ValueError("order must not contain missing values")
         ordered_indices = np.argsort(order_values, kind="stable")
-        train = ordered_indices[:train_count]
-        validation = ordered_indices[train_count : train_count + validation_count]
-        test = ordered_indices[train_count + validation_count :]
+        sorted_order = order_values[ordered_indices]
+        train_boundary = train_count
+        validation_boundary = train_count + validation_count
+
+        # Do not place observations with the same time/order key on opposite
+        # sides of a partition boundary. This may change realized row counts.
+        while (
+            train_boundary > 0
+            and sorted_order[train_boundary - 1] == sorted_order[train_boundary]
+        ):
+            train_boundary -= 1
+        while (
+            validation_boundary < sample_count
+            and sorted_order[validation_boundary - 1] == sorted_order[validation_boundary]
+        ):
+            validation_boundary += 1
+        if train_boundary == 0 or validation_boundary >= sample_count:
+            raise ValueError(
+                "chronological split cannot keep equal order values in three non-empty partitions"
+            )
+        train = ordered_indices[:train_boundary]
+        validation = ordered_indices[train_boundary:validation_boundary]
+        test = ordered_indices[validation_boundary:]
 
     train_tuple = tuple(int(index) for index in train)
     validation_tuple = tuple(int(index) for index in validation)
