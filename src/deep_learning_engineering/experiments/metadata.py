@@ -120,9 +120,7 @@ def capture_experiment_metadata(
             "seed": seed,
             "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(),
             "cudnn_deterministic": (
-                torch.backends.cudnn.deterministic
-                if hasattr(torch.backends, "cudnn")
-                else None
+                torch.backends.cudnn.deterministic if hasattr(torch.backends, "cudnn") else None
             ),
             "cudnn_benchmark": (
                 torch.backends.cudnn.benchmark if hasattr(torch.backends, "cudnn") else None
