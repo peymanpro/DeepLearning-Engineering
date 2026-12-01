@@ -126,9 +126,7 @@ def test_ewc_state_round_trip_preserves_penalty(tmp_path) -> None:
     restored = DiagonalEWC.from_state_dict(loaded.metadata["ewc"])
 
     assert restored.strength == ewc.strength
-    assert restored.penalty(restored_model).item() == pytest.approx(
-        ewc.penalty(model).item()
-    )
+    assert restored.penalty(restored_model).item() == pytest.approx(ewc.penalty(model).item())
 
 
 def test_ewc_loss_composes_with_trainer_callable() -> None:
