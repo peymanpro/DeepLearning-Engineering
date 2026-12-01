@@ -35,6 +35,12 @@ def _validate_json_mapping(value: Mapping[str, Any], *, name: str) -> dict[str, 
     return decoded
 
 
+def _is_non_negative_integer(value: object) -> bool:
+    """Return whether a value is an integer seed but not a boolean."""
+
+    return isinstance(value, Integral) and not isinstance(value, bool) and value >= 0
+
+
 def _validate_indices(name: str, values: Sequence[object]) -> list[int]:
     normalized: list[int] = []
     for value in values:
@@ -67,11 +73,9 @@ def capture_experiment_metadata(
     retained with the experiment artifacts.
     """
 
-    if isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0:
+    if not _is_non_negative_integer(seed):
         raise ValueError("seed must be a non-negative integer")
-    if split_seed is not None and (
-        isinstance(split_seed, bool) or not isinstance(split_seed, Integral) or split_seed < 0
-    ):
+    if split_seed is not None and not _is_non_negative_integer(split_seed):
         raise ValueError("split_seed must be a non-negative integer")
     if (train_indices is None) != (validation_indices is None):
         raise ValueError("train_indices and validation_indices must be supplied together")
