@@ -7,7 +7,10 @@ np = pytest.importorskip("numpy")
 pd = pytest.importorskip("pandas")
 pytest.importorskip("sklearn")
 
-from deep_learning_engineering.data import prepare_tabular_classification  # noqa: E402
+from deep_learning_engineering.data import (  # noqa: E402
+    TabularPreprocessingBundle,
+    prepare_tabular_classification,
+)
 from deep_learning_engineering.experiments import (  # noqa: E402
     ExperimentConfig,
     run_tabular_classification_experiment,
@@ -103,6 +106,19 @@ def test_runner_trains_selects_evaluates_and_saves_inference_artifact(tmp_path) 
     assert torch.equal(expected_logits, restored_logits)
     assert artifact.metadata["selection"]["selected_epoch"] == result.selected_epoch
     assert artifact.model_config == config.to_dict()["model_config"]
+
+    preprocessing = artifact.metadata["preprocessing"]
+    bundle = TabularPreprocessingBundle.from_dict(preprocessing["bundle"])
+    inference_frame = make_frame().drop(columns=["target"]).iloc[:12]
+    sklearn_features = prepared.transform_features(inference_frame)
+    portable_features = bundle.transform_features(inference_frame)
+
+    assert bundle.fingerprint == preprocessing["bundle_sha256"]
+    assert torch.allclose(portable_features, sklearn_features, rtol=1e-6, atol=1e-6)
+    assert torch.equal(
+        bundle.encode_targets(make_frame()["target"].iloc[:12]),
+        prepared.encode_targets(make_frame()["target"].iloc[:12]),
+    )
 
 
 def test_runner_rejects_split_configuration_mismatch_before_training(tmp_path) -> None:
