@@ -110,14 +110,16 @@ class CategoricalFeatureState:
             raise ValueError("categorical feature column must not be empty")
         if not isinstance(self.impute_value, str):
             raise ValueError("categorical impute_value must be a string")
-        if not self.categories:
+        categories = tuple(self.categories)
+        if not categories:
             raise ValueError("categorical feature must contain at least one category")
-        if any(not isinstance(category, str) for category in self.categories):
+        if any(not isinstance(category, str) for category in categories):
             raise ValueError("categorical vocabulary values must be strings")
-        if len(set(self.categories)) != len(self.categories):
+        if len(set(categories)) != len(categories):
             raise ValueError("categorical vocabulary values must be unique")
-        if self.impute_value not in self.categories:
+        if self.impute_value not in categories:
             raise ValueError("categorical impute_value must exist in its fitted vocabulary")
+        object.__setattr__(self, "categories", categories)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -149,15 +151,33 @@ class TabularPreprocessingBundle:
     source_sha256: str | None = None
 
     def __post_init__(self) -> None:
-        if not self.feature_columns or any(not column for column in self.feature_columns):
-            raise ValueError("feature_columns must contain non-empty column names")
-        if len(set(self.feature_columns)) != len(self.feature_columns):
+        feature_columns = tuple(self.feature_columns)
+        numeric_features = tuple(self.numeric_features)
+        categorical_features = tuple(self.categorical_features)
+        transformed_names = tuple(self.transformed_feature_names)
+        if not feature_columns or any(
+            not isinstance(column, str) or not column for column in feature_columns
+        ):
+            raise ValueError("feature_columns must contain non-empty string column names")
+        if len(set(feature_columns)) != len(feature_columns):
             raise ValueError("feature_columns must be unique")
-        if not self.target_column:
+        if not isinstance(self.target_column, str) or not self.target_column:
             raise ValueError("target_column must not be empty")
+        if any(not isinstance(item, NumericFeatureState) for item in numeric_features):
+            raise ValueError("numeric_features must contain NumericFeatureState values")
+        if any(
+            not isinstance(item, CategoricalFeatureState) for item in categorical_features
+        ):
+            raise ValueError("categorical_features must contain CategoricalFeatureState values")
+        if any(not isinstance(name, str) or not name for name in transformed_names):
+            raise ValueError("transformed_feature_names must contain non-empty strings")
+        object.__setattr__(self, "feature_columns", feature_columns)
+        object.__setattr__(self, "numeric_features", numeric_features)
+        object.__setattr__(self, "categorical_features", categorical_features)
+        object.__setattr__(self, "transformed_feature_names", transformed_names)
 
-        numeric_columns = tuple(item.column for item in self.numeric_features)
-        categorical_columns = tuple(item.column for item in self.categorical_features)
+        numeric_columns = tuple(item.column for item in numeric_features)
+        categorical_columns = tuple(item.column for item in categorical_features)
         if len(set(numeric_columns)) != len(numeric_columns):
             raise ValueError("numeric feature columns must be unique")
         if len(set(categorical_columns)) != len(categorical_columns):
@@ -172,9 +192,9 @@ class TabularPreprocessingBundle:
         )
         if expected_output_count < 1:
             raise ValueError("bundle must produce at least one transformed feature")
-        if len(self.transformed_feature_names) != expected_output_count:
+        if len(transformed_names) != expected_output_count:
             raise ValueError("transformed_feature_names count does not match preprocessing state")
-        if len(set(self.transformed_feature_names)) != len(self.transformed_feature_names):
+        if len(set(transformed_names)) != len(transformed_names):
             raise ValueError("transformed_feature_names must be unique")
 
         if len(self.class_labels) < 2:
