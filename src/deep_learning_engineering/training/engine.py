@@ -85,7 +85,9 @@ class Trainer:
                     self.optimizer.zero_grad(set_to_none=True)
                 logits = self.model(features)
                 if not bool(torch.isfinite(logits).all()):
-                    raise FloatingPointError("non-finite model output encountered; optimizer step aborted")
+                    raise FloatingPointError(
+                        "non-finite model output encountered; optimizer step aborted"
+                    )
                 loss = self.loss_fn(logits, targets)
                 if loss.ndim != 0:
                     raise ValueError("loss_fn must return a scalar mean loss")
