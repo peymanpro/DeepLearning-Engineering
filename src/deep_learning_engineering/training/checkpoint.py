@@ -144,6 +144,8 @@ def load_checkpoint(
     if scheduler is not None:
         scheduler.load_state_dict(saved_scheduler_state)
     if data_loader_generator is not None:
+        if not isinstance(generator_state, torch.Tensor):
+            raise ValueError("checkpoint contains an invalid data-loader generator state")
         data_loader_generator.set_state(generator_state.cpu())
 
     if restore_rng_state:
