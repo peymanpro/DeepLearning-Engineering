@@ -108,6 +108,7 @@ def test_tabular_training_uses_validation_and_preserves_final_test_holdout() -> 
     )
     loaders = prepared.create_loaders(batch_size=24, seed=17)
     assert loaders.test is not None
+    assert prepared.test_dataset is not None
 
     torch.manual_seed(17)
     model = MLPClassifier(
@@ -121,6 +122,6 @@ def test_tabular_training_uses_validation_and_preserves_final_test_holdout() -> 
     final_test_metrics = trainer.evaluate(loaders.test)
 
     assert len(history) == 8
-    assert final_test_metrics.samples == len(prepared.test_dataset)  # type: ignore[arg-type]
+    assert final_test_metrics.samples == len(prepared.test_dataset)
     assert final_test_metrics.accuracy is not None
     assert final_test_metrics.accuracy >= 0.9
