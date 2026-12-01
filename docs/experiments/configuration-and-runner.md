@@ -106,7 +106,7 @@ The runner uses a fixed epoch budget:
 
 The test loader is not passed to `Trainer.fit`. It is never used to choose an epoch or tune parameters. The runner does not implement early stopping; it completes the configured epochs and selects the best validation checkpoint afterward.
 
-The selected model artifact records the architecture identifier, model configuration, experiment configuration, runtime and dataset provenance, selected epoch, validation measurements, and final test measurements.
+The selected model artifact records the architecture identifier, model configuration, experiment configuration, runtime and dataset provenance, selected epoch, validation measurements, final test measurements, and the portable JSON preprocessing bundle. The bundle includes the train-fitted imputation/scaling state, categorical vocabularies, transformed feature order, target class mapping, and its own fingerprint.
 
 ## Optional MLflow tracking
 
@@ -138,7 +138,7 @@ The MLflow fluent API is process-global and is not designed for concurrent train
 - Dataset source SHA-256 is present when the prepared object came from the CSV loader. In-memory DataFrames still receive a split-index fingerprint but do not have a source-file fingerprint.
 - Train, validation, and test source indices are represented by counts and a SHA-256 digest in the experiment metadata. Keep the original data and stable row identifiers if the actual row mapping must be reconstructed.
 - `code_revision` is caller-supplied. The runner does not silently guess the current Git commit.
-- The inference artifact contains model weights and JSON metadata only. It does not serialize the fitted scikit-learn preprocessor or label encoder. Keep the `PreparedTabularClassification` object for in-process inference; a portable, versioned preprocessing bundle remains a separate deployment task.
+- The inference artifact embeds a versioned JSON-only preprocessing bundle for the supported tabular pipeline. It stores fitted scalar state and vocabularies, not sklearn objects or pickle payloads. Restore it with `TabularPreprocessingBundle.from_dict(artifact.metadata["preprocessing"]["bundle"])` and use it to transform future input frames and decode predicted classes. It does not package arbitrary custom transformers or distributed feature pipelines.
 - The current runner is single-process. It does not claim distributed determinism or benchmark performance.
 
 See [MLflow tracking](mlflow-tracking.md), [model artifacts](../deployment/model-artifacts.md), and the [implementation roadmap](../implementation-roadmap.md) for current boundaries and remaining work.
