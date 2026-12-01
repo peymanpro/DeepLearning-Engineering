@@ -6,6 +6,7 @@ import hashlib
 import json
 import platform
 import sys
+from numbers import Integral
 from collections.abc import Mapping, Sequence
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
@@ -37,9 +38,9 @@ def _validate_json_mapping(value: Mapping[str, Any], *, name: str) -> dict[str, 
 def _validate_indices(name: str, values: Sequence[int]) -> list[int]:
     normalized: list[int] = []
     for value in values:
-        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
             raise ValueError(f"{name} must contain non-negative integers")
-        normalized.append(value)
+        normalized.append(int(value))
     if len(set(normalized)) != len(normalized):
         raise ValueError(f"{name} must not contain duplicate indices")
     return normalized
