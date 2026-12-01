@@ -9,73 +9,75 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add modern packaging metadata and a src/ package layout.
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
-- [x] Add a CPU-independent CI quality/build workflow.
-- [ ] Confirm the first CI run is green across the supported Python matrix.
+- [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
+- [ ] Confirm the latest CI run is green after the full training/continual-learning additions.
 - [ ] Select and add a license.
-
-**Exit criteria:** CI passes on the declared Python matrix; a clean environment can install the project and run the quality suite. License selection is a separate repository governance decision and remains open.
 
 ## Milestone 1 — Data and model vertical slice
 
-- [ ] Define dataset and batch contracts with explicit shape, dtype, and device expectations.
-- [ ] Implement a small, deterministic dataset integration using PyTorch Dataset/DataLoader.
-- [ ] Add a baseline PyTorch model and forward/backward tests.
-- [ ] Define deterministic train/validation splitting without data leakage.
-- [ ] Add a minimal end-to-end CPU training and evaluation run.
+- [x] Define validated tensor classification dataset and label contracts.
+- [x] Add deterministic train/validation splitting and PyTorch DataLoaders.
+- [x] Add a baseline PyTorch MLP classifier.
+- [x] Add shape, dtype, finite-value, and batch-contract validation.
+- [x] Add an end-to-end CPU training and evaluation test.
 
-**Exit criteria:** a small experiment consumes validated batches, trains a model, and reports evaluation metrics reproducibly.
+**Acceptance:** a small CPU experiment consumes validated batches, trains a model, and reports evaluation metrics. The latest CI run must pass to close the milestone.
 
 ## Milestone 2 — Reliable training lifecycle
 
-- [ ] Separate train/evaluation steps from orchestration.
-- [ ] Add optimizer and scheduler integration.
-- [ ] Implement atomic checkpoint save/load for model, optimizer, scheduler, and random states.
-- [ ] Prove interrupted-run recovery in an integration test.
-- [ ] Add gradient clipping and accumulation only with clear use cases.
-- [ ] Capture structured run metadata.
+- [x] Separate training and evaluation passes from orchestration.
+- [x] Add optimizer and scheduler integration.
+- [x] Add optional gradient clipping and epoch callbacks.
+- [x] Implement atomic checkpoints for model, optimizer, optional scheduler, and Python/NumPy/PyTorch/CUDA RNG state.
+- [x] Preserve the DataLoader shuffle generator when supplied.
+- [x] Prove interrupted-run recovery against an uninterrupted CPU run.
+- [x] Capture epoch-level loss, classification accuracy, sample counts, batch counts, and learning rate.
 
-**Exit criteria:** a test proves resumed training restores the required state and continues correctly.
+**Acceptance:** the CPU integration test proves that restored state can continue with the same model result as an uninterrupted run in the same runtime environment.
 
-## Milestone 3 — Experiment management and diagnostics
+## Milestone 3 — Experimental methodology and diagnostics
 
-- [ ] Define experiment configuration and baseline conventions.
-- [ ] Add metric implementations and tests.
+- [ ] Define versioned experiment configurations and baseline conventions.
+- [x] Add baseline training loss and classification accuracy measurements.
+- [ ] Add broader classification metrics, calibration, and error analysis.
 - [ ] Add controlled optimizer and learning-rate experiments.
-- [ ] Record measured results, environment, and limitations.
-- [ ] Integrate experiment tracking behind a narrow adapter when needed.
-
-**Exit criteria:** at least one experiment can be independently reproduced from documented instructions.
+- [ ] Integrate MLflow behind a narrow adapter.
+- [ ] Record measured experiment results, environment, and limitations.
 
 ## Milestone 4 — Data engineering and model architectures
 
-- [ ] Add dataset validation, leakage prevention, and preprocessing patterns.
-- [ ] Integrate suitable dataset libraries for real data sources.
+- [ ] Add ingestion and dataset adapters for real data sources.
+- [ ] Add train-only preprocessing, leakage checks, and data provenance.
+- [ ] Add stratified, group-aware, and time-aware split strategies.
 - [ ] Add CNN and residual-network baselines.
-- [ ] Add sequence, attention, and transformer architectures incrementally.
+- [ ] Add sequence, attention, and transformer architectures.
 - [ ] Benchmark only under documented, comparable conditions.
 
 ## Milestone 5 — Advanced training and optimization
 
-- [ ] Evaluate transfer learning and fine-tuning workflows.
-- [ ] Add mixed precision and gradient accumulation with CPU-safe tests.
-- [ ] Evaluate distributed training and parameter-efficient fine-tuning when compute and use cases justify them.
-- [ ] Add hyperparameter optimization behind reproducible experiment definitions.
+- [ ] Add transfer learning and fine-tuning workflows.
+- [ ] Add mixed precision with safe CPU fallback and tests.
+- [ ] Add gradient accumulation and checkpointing where justified.
+- [ ] Evaluate distributed training.
+- [ ] Integrate hyperparameter optimization with Optuna.
 
 ## Milestone 6 — Continual learning
 
-- [ ] Define task-stream and evaluation protocols.
-- [ ] Implement replay memory with explicit capacity guarantees.
-- [ ] Add sequential-task baselines and forgetting metrics (including BWT/FWT where appropriate).
-- [ ] Add EWC and compare methods under a fixed protocol.
-- [ ] Introduce standard benchmarks when their data and compute requirements are practical.
+- [x] Add backward-transfer, forward-transfer, and average-forgetting metrics.
+- [x] Add bounded reservoir replay memory with deterministic state restoration.
+- [ ] Define task-stream and benchmark protocols (including Split MNIST/Split CIFAR-100 where suitable).
+- [ ] Add class-balanced, cluster-based, and coreset replay strategies.
+- [ ] Implement EWC and compare it with naive and replay baselines under a fixed protocol.
+- [ ] Track task order, memory budget, BWT/FWT, and per-task performance.
 
-## Milestone 7 — Deployment and optimization
+## Milestone 7 — Interpretability, deployment, and optimization
 
+- [ ] Add model diagnostics and selected interpretability methods (e.g. saliency and Grad-CAM).
 - [ ] Define model artifact and inference contracts.
 - [ ] Add batch inference and a minimal serving adapter.
 - [ ] Evaluate serialization and optional ONNX export.
-- [ ] Add quantization, monitoring, or API serving only with concrete requirements and tests.
+- [ ] Add quantization and monitoring only with concrete requirements and tests.
 
 ## Prioritization
 
-Prioritize a complete, tested, end-to-end engineering vertical slice over breadth. Use PyTorch and established libraries for standard deep learning primitives; implement project-specific lifecycle, reliability, evaluation, and reproducibility capabilities. Mathematical reference implementations are added only when they provide clear research or diagnostic value.
+Prefer complete, tested vertical slices over broad, empty abstractions. Use PyTorch and established libraries for standard deep learning primitives; implement project-specific lifecycle, reliability, evaluation, and reproducibility capabilities. Mathematical reference implementations are added only when they provide clear research or diagnostic value. A roadmap checkbox is not evidence that a feature is production-ready.
