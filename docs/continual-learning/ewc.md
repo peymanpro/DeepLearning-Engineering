@@ -18,7 +18,7 @@ The implementation estimates per-example gradients and averages their squares. I
 import torch
 
 from deep_learning_engineering.continual_learning import DiagonalEWC
-from deep_learning_engineering.training import Trainer
+from deep_learning_engineering.training import Trainer, load_checkpoint, save_checkpoint
 
 # After completing an earlier task:
 ewc = DiagonalEWC.estimate(
