@@ -10,12 +10,14 @@ from torch.utils.data import DataLoader, Dataset, random_split
 
 @dataclass(frozen=True, slots=True)
 class DataLoaders:
-    """Train and validation loaders plus their sample counts."""
+    """Train and validation loaders plus their sample counts and source indices."""
 
     train: DataLoader[tuple[torch.Tensor, torch.Tensor]]
     validation: DataLoader[tuple[torch.Tensor, torch.Tensor]]
     train_samples: int
     validation_samples: int
+    train_indices: tuple[int, ...]
+    validation_indices: tuple[int, ...]
 
 
 def create_classification_loaders(
@@ -74,4 +76,6 @@ def create_classification_loaders(
         validation=validation_loader,
         train_samples=train_count,
         validation_samples=validation_count,
+        train_indices=tuple(train_subset.indices),
+        validation_indices=tuple(validation_subset.indices),
     )
