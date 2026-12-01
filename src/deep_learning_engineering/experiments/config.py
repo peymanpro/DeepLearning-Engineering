@@ -87,22 +87,39 @@ class ExperimentConfig:
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"{field_name} must be a non-negative integer")
 
-        if not math.isfinite(self.learning_rate) or self.learning_rate <= 0.0:
-            raise ValueError("learning_rate must be finite and greater than zero")
-        if not math.isfinite(self.weight_decay) or self.weight_decay < 0.0:
-            raise ValueError("weight_decay must be finite and non-negative")
-        if not math.isfinite(self.momentum) or not 0.0 <= self.momentum < 1.0:
-            raise ValueError("momentum must be finite and in the range [0, 1)")
+        numeric_values = {
+            "learning_rate": self.learning_rate,
+            "weight_decay": self.weight_decay,
+            "momentum": self.momentum,
+            "validation_fraction": self.validation_fraction,
+            "test_fraction": self.test_fraction,
+        }
+        for field_name, value in numeric_values.items():
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ValueError(f"{field_name} must be a finite number")
+            if not math.isfinite(value):
+                raise ValueError(f"{field_name} must be finite")
+
+        if self.learning_rate <= 0.0:
+            raise ValueError("learning_rate must be greater than zero")
+        if self.weight_decay < 0.0:
+            raise ValueError("weight_decay must be non-negative")
+        if not 0.0 <= self.momentum < 1.0:
+            raise ValueError("momentum must be in the range [0, 1)")
         if not 0.0 < self.validation_fraction < 1.0:
             raise ValueError("validation_fraction must be between zero and one")
         if not 0.0 < self.test_fraction < 1.0:
             raise ValueError("test_fraction must be between zero and one")
         if self.validation_fraction + self.test_fraction >= 1.0:
             raise ValueError("validation_fraction + test_fraction must be less than one")
-        if self.grad_clip_norm is not None and (
-            not math.isfinite(self.grad_clip_norm) or self.grad_clip_norm <= 0.0
-        ):
-            raise ValueError("grad_clip_norm must be finite and greater than zero")
+        if self.grad_clip_norm is not None:
+            if (
+                isinstance(self.grad_clip_norm, bool)
+                or not isinstance(self.grad_clip_norm, (int, float))
+                or not math.isfinite(self.grad_clip_norm)
+                or self.grad_clip_norm <= 0.0
+            ):
+                raise ValueError("grad_clip_norm must be finite and greater than zero")
         if not isinstance(self.deterministic_algorithms, bool):
             raise ValueError("deterministic_algorithms must be a boolean")
 
@@ -131,8 +148,10 @@ class ExperimentConfig:
 
         if not isinstance(value, Mapping):
             raise ValueError("experiment configuration must be a JSON object")
+        if any(not isinstance(key, str) for key in value):
+            raise ValueError("experiment configuration keys must be strings")
         schema_version = value.get("schema_version")
-        if schema_version != cls.SCHEMA_VERSION:
+        if isinstance(schema_version, bool) or schema_version != cls.SCHEMA_VERSION:
             raise ValueError(
                 f"unsupported experiment configuration schema_version: {schema_version!r}"
             )
