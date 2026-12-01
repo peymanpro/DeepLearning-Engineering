@@ -29,7 +29,9 @@ class TensorClassificationDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         if targets.dtype != torch.long:
             raise TypeError("targets must use torch.int64 (torch.long)")
         if features.device.type != "cpu" or targets.device.type != "cpu":
-            raise ValueError("dataset tensors must reside on CPU; move batches to the target device")
+            raise ValueError(
+                "dataset tensors must reside on CPU; move batches to the target device"
+            )
         if not bool(torch.isfinite(features).all()):
             raise ValueError("features must contain only finite values")
         if bool((targets < 0).any()):
