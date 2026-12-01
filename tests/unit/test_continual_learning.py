@@ -172,3 +172,23 @@ def test_ewc_rejects_empty_data_loader() -> None:
             loader,
             torch.nn.CrossEntropyLoss(),
         )
+
+def test_ewc_estimation_restores_each_submodule_training_mode() -> None:
+    from torch.utils.data import DataLoader, TensorDataset
+
+    features = torch.randn(12, 2)
+    targets = (features[:, 0] > 0).long()
+    loader = DataLoader(TensorDataset(features, targets), batch_size=4)
+    model = torch.nn.Sequential(
+        torch.nn.Linear(2, 4),
+        torch.nn.Dropout(p=0.5),
+        torch.nn.Linear(4, 2),
+    )
+    model.train()
+    model[1].eval()
+    before = tuple(module.training for module in model.modules())
+
+    DiagonalEWC.estimate(model, loader, torch.nn.CrossEntropyLoss(), max_samples=8)
+
+    after = tuple(module.training for module in model.modules())
+    assert after == before
