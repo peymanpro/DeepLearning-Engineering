@@ -99,10 +99,12 @@ def test_checkpoint_rejects_missing_scaler_state(tmp_path) -> None:
     path = tmp_path / "without-scaler.pt"
     save_checkpoint(path, model=model, optimizer=optimizer, epoch=1)
 
+    restored_model = torch.nn.Linear(4, 2)
+    restored_optimizer = torch.optim.SGD(restored_model.parameters(), lr=0.01)
     with pytest.raises(ValueError, match="no scaler state"):
         load_checkpoint(
             path,
-            model=torch.nn.Linear(4, 2),
-            optimizer=torch.optim.SGD(torch.nn.Linear(4, 2).parameters(), lr=0.01),
+            model=restored_model,
+            optimizer=restored_optimizer,
             scaler=torch.amp.GradScaler("cpu"),
         )
