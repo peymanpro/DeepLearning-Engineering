@@ -173,9 +173,9 @@ class Trainer:
                 if training:
                     weighted_loss = loss * batch_size
                     if self.scaler is not None:
-                        self.scaler.scale(weighted_loss).backward()
+                        torch.autograd.backward(self.scaler.scale(weighted_loss))
                     else:
-                        weighted_loss.backward()  # type: ignore[no-untyped-call]
+                        torch.autograd.backward(weighted_loss)
                     accumulated_samples += batch_size
                     accumulated_batches += 1
                     if accumulated_batches >= self.accumulate_grad_batches:
