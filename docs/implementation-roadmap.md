@@ -43,7 +43,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add accuracy, macro precision/recall/F1, per-class support, confusion matrix, and a binned ECE report through TorchMetrics.
 - [ ] Add reliability diagrams, subgroup diagnostics, threshold analysis, and deeper error analysis.
 - [ ] Add controlled optimizer and learning-rate experiments.
-- [ ] Integrate MLflow behind a narrow adapter.
+- [x] Add an optional MLflow adapter for parameters, epoch metrics, run configuration, and artifacts.
+- [ ] Add a standardized experiment configuration schema and run-level provenance bundle.
 - [ ] Record measured experiment results, environment, and limitations.
 
 ## Milestone 4 — Data engineering and model architectures
