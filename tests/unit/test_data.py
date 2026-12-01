@@ -58,3 +58,16 @@ def test_train_validation_split_is_disjoint_and_reproducible() -> None:
 def test_loader_rejects_invalid_validation_fraction() -> None:
     with pytest.raises(ValueError, match="validation_fraction"):
         create_classification_loaders(make_dataset(), batch_size=4, validation_fraction=1.0)
+
+
+
+def test_dataset_owns_a_snapshot_of_input_tensors() -> None:
+    features = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
+    targets = torch.tensor([0, 1], dtype=torch.long)
+    dataset = TensorClassificationDataset(features, targets)
+
+    features.add_(100.0)
+    targets.add_(1)
+
+    assert torch.equal(dataset.features, torch.tensor([[1.0, 2.0], [3.0, 4.0]]))
+    assert torch.equal(dataset.targets, torch.tensor([0, 1], dtype=torch.long))
