@@ -495,7 +495,10 @@ class TabularPreprocessingBundle:
                 ) from error
         return torch.tensor(encoded, dtype=torch.int64)
 
-    def decode_predictions(self, class_indices: Sequence[int] | np.ndarray) -> tuple[JSONScalar, ...]:
+    def decode_predictions(
+        self,
+        class_indices: Sequence[int] | np.ndarray,
+    ) -> tuple[JSONScalar, ...]:
         """Map predicted integer class identifiers back to their original labels."""
 
         indices = np.asarray(class_indices)
