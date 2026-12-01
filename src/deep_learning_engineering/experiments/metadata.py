@@ -36,9 +36,9 @@ def _validate_json_mapping(value: Mapping[str, Any], *, name: str) -> dict[str, 
 
 
 def _is_non_negative_integer(value: object) -> bool:
-    """Return whether a value is an integer seed but not a boolean."""
+    """Return whether a value is a non-negative built-in integer, not a boolean."""
 
-    return isinstance(value, Integral) and not isinstance(value, bool) and value >= 0
+    return type(value) is int and value >= 0
 
 
 def _validate_indices(name: str, values: Sequence[object]) -> list[int]:
