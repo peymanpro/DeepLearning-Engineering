@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 from collections.abc import Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from deep_learning_engineering.training.engine import EpochRecord
 
@@ -84,7 +84,7 @@ class MLflowRun:
         self._entered = True
         return self
 
-    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> bool:
+    def __exit__(self, exc_type: object, exc_value: object, traceback: object) -> Literal[False]:
         if self._entered:
             self._mlflow.end_run(status="FAILED" if exc_type is not None else "FINISHED")
             self._entered = False
