@@ -21,7 +21,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add shape, dtype, finite-value, and batch-contract validation.
 - [x] Add an end-to-end CPU training and evaluation test.
 
-**Acceptance:** a small CPU experiment consumes validated batches, trains a model, and reports evaluation metrics. The latest CI run must pass to close the milestone.
+**Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection. The latest CI run must pass to close the milestone.
 
 ## Milestone 2 — Reliable training lifecycle
 
@@ -52,7 +52,9 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 - [x] Add a local CSV adapter for tabular classification with source SHA-256 fingerprinting.
 - [x] Fit numeric imputation/scaling and categorical imputation/one-hot encoding on training rows only; reuse the fitted transform at inference.
-- [x] Add stratified, group-aware, and chronological split strategies with explicit source indices.
+- [x] Add stratified, group-aware, and chronological two-way and three-way splitting with explicit source indices.
+- [x] Add an optional final held-out test dataset and deterministic test loader for tabular classification.
+- [x] Fit all tabular preprocessing and target encoding on training rows only; apply the fitted state to validation, test, and inference data.
 - [ ] Add domain-specific leakage checks, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.
