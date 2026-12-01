@@ -45,3 +45,27 @@ def test_checkpoint_restores_numpy_python_and_torch_rng_states(tmp_path) -> None
     assert random.random() == expected_python
     assert float(numpy.random.random()) == expected_numpy
     assert torch.equal(torch.rand(3), expected_torch)
+
+
+def test_seed_everything_resets_deterministic_mode_between_runs() -> None:
+    original = torch.are_deterministic_algorithms_enabled()
+    cudnn = getattr(torch.backends, "cudnn", None)
+    original_benchmark = cudnn.benchmark if cudnn is not None else None
+    original_cudnn_deterministic = cudnn.deterministic if cudnn is not None else None
+    try:
+        seed_everything(5, deterministic_algorithms=True)
+        assert torch.are_deterministic_algorithms_enabled()
+        if cudnn is not None:
+            assert cudnn.benchmark is False
+            assert cudnn.deterministic is True
+
+        seed_everything(6, deterministic_algorithms=False)
+        assert not torch.are_deterministic_algorithms_enabled()
+        if cudnn is not None:
+            assert cudnn.benchmark is True
+            assert cudnn.deterministic is False
+    finally:
+        torch.use_deterministic_algorithms(original)
+        if cudnn is not None:
+            cudnn.benchmark = original_benchmark
+            cudnn.deterministic = original_cudnn_deterministic

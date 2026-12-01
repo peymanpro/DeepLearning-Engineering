@@ -72,3 +72,38 @@ def test_metadata_accepts_numpy_integer_split_indices() -> None:
     )
 
     assert metadata["dataset"]["split"]["train_samples"] == 3
+
+
+def test_metadata_fingerprints_and_counts_final_test_partition() -> None:
+    arguments = {
+        "seed": 17,
+        "split_seed": 29,
+        "split_strategy": "stratified",
+        "train_indices": [0, 1, 2, 3],
+        "validation_indices": [4, 5],
+    }
+    first = capture_experiment_metadata(test_indices=[6, 7], **arguments)
+    same = capture_experiment_metadata(test_indices=[6, 7], **arguments)
+    changed = capture_experiment_metadata(test_indices=[7, 6], **arguments)
+
+    split = first["dataset"]["split"]
+    assert split["split_seed"] == 29
+    assert split["train_samples"] == 4
+    assert split["validation_samples"] == 2
+    assert split["test_samples"] == 2
+    assert split["indices_sha256"] == same["dataset"]["split"]["indices_sha256"]
+    assert split["indices_sha256"] != changed["dataset"]["split"]["indices_sha256"]
+
+
+def test_metadata_rejects_overlapping_or_empty_test_partitions() -> None:
+    common = {
+        "seed": 1,
+        "train_indices": [0, 1],
+        "validation_indices": [2, 3],
+    }
+    with pytest.raises(ValueError, match="disjoint"):
+        capture_experiment_metadata(test_indices=[3, 4], **common)
+    with pytest.raises(ValueError, match="must not be empty"):
+        capture_experiment_metadata(test_indices=[], **common)
+    with pytest.raises(ValueError, match="non-negative integer"):
+        capture_experiment_metadata(split_seed=True, **common)

@@ -29,8 +29,7 @@ def seed_everything(seed: int, *, deterministic_algorithms: bool = False) -> Non
 
         np.random.seed(seed)
 
-    if deterministic_algorithms:
-        torch.use_deterministic_algorithms(True)
-        if hasattr(torch.backends, "cudnn"):
-            torch.backends.cudnn.benchmark = False
-            torch.backends.cudnn.deterministic = True
+    torch.use_deterministic_algorithms(deterministic_algorithms)
+    if hasattr(torch.backends, "cudnn"):
+        torch.backends.cudnn.benchmark = not deterministic_algorithms
+        torch.backends.cudnn.deterministic = deterministic_algorithms

@@ -1,0 +1,29 @@
+{
+  "architecture": "mlp-classifier",
+  "batch_size": 64,
+  "device": "cpu",
+  "deterministic_algorithms": false,
+  "epochs": 30,
+  "grad_clip_norm": null,
+  "learning_rate": 0.001,
+  "model_config": {
+    "hidden_dims": [
+      128,
+      64
+    ],
+    "input_dim": 24,
+    "num_classes": 2
+  },
+  "momentum": 0.9,
+  "name": "tabular-classification-baseline",
+  "optimizer": "adamw",
+  "precision": "fp32",
+  "seed": 42,
+  "split_seed": 42,
+  "split_strategy": "stratified",
+  "test_fraction": 0.15,
+  "validation_fraction": 0.15,
+  "weight_decay": 0.0001,
+  "accumulate_grad_batches": 1,
+  "schema_version": 1
+}
