@@ -42,8 +42,9 @@ class Trainer:
         self,
         model: nn.Module,
         optimizer: Optimizer,
-        loss_fn: nn.Module,
+        loss_fn: Callable[[Tensor, Tensor], Tensor],
         *,
+        training_loss_fn: Callable[[Tensor, Tensor], Tensor] | None = None,
         device: str | torch.device = "cpu",
         grad_clip_norm: float | None = None,
     ) -> None:
@@ -60,6 +61,7 @@ class Trainer:
         self.model = model.to(self.device)
         self.optimizer = optimizer
         self.loss_fn = loss_fn
+        self.training_loss_fn = training_loss_fn
         self.grad_clip_norm = grad_clip_norm
 
     def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
@@ -84,14 +86,31 @@ class Trainer:
                 if training:
                     self.optimizer.zero_grad(set_to_none=True)
                 logits = self.model(features)
-                loss = self.loss_fn(logits, targets)
+                if not bool(torch.isfinite(logits).all()):
+                    raise FloatingPointError(
+                        "non-finite model output encountered; optimizer step aborted"
+                    )
+                loss_function = (
+                    self.training_loss_fn
+                    if training and self.training_loss_fn is not None
+                    else self.loss_fn
+                )
+                loss = loss_function(logits, targets)
                 if loss.ndim != 0:
                     raise ValueError("loss_fn must return a scalar mean loss")
                 if not bool(torch.isfinite(loss)):
                     raise FloatingPointError("non-finite loss encountered; optimizer step aborted")
 
                 if training:
-                    loss.backward()
+                    loss.backward()  # type: ignore[no-untyped-call]
+                    for parameter in self.model.parameters():
+                        if parameter.grad is not None and not bool(
+                            torch.isfinite(parameter.grad).all()
+                        ):
+                            self.optimizer.zero_grad(set_to_none=True)
+                            raise FloatingPointError(
+                                "non-finite gradient encountered; optimizer step aborted"
+                            )
                     if self.grad_clip_norm is not None:
                         torch.nn.utils.clip_grad_norm_(
                             self.model.parameters(),

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 
 from torch import Tensor, nn
 
@@ -45,4 +46,4 @@ class MLPClassifier(nn.Module):
             raise ValueError("MLPClassifier expects a 2D batch with shape (batch, features)")
         if features.shape[1] != self.input_dim:
             raise ValueError(f"expected {self.input_dim} input features, got {features.shape[1]}")
-        return self.network(features)
+        return cast(Tensor, self.network(features))

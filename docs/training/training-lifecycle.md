@@ -2,7 +2,7 @@
 
 ## Responsibilities
 
-`Trainer` coordinates a PyTorch model, optimizer, loss module, data loaders, and an explicit compute device. Model definitions and dataset implementations remain outside the training engine.
+`Trainer` coordinates a PyTorch model, optimizer, loss function, data loaders, and an explicit compute device. Model definitions and dataset implementations remain outside the training engine.
 
 The engine provides:
 
@@ -12,8 +12,9 @@ The engine provides:
 - Optional gradient-norm clipping.
 - Optional learning-rate scheduler integration, including `ReduceLROnPlateau`.
 - Epoch records and a callback for checkpointing or external reporting.
+- An optional `training_loss_fn` for regularization terms that must apply only during optimization.
 
-The loss function must return a scalar mean loss. The built-in accuracy field is a classification metric; it is omitted for outputs that do not match the supported classification shape.
+The base loss function must return a scalar mean loss. If a separate training objective is supplied, its scalar loss is reported for training epochs, while validation and scheduler measurements continue to use the base loss. The built-in accuracy field is a classification metric; it is omitted for outputs that do not match the supported classification shape.
 
 ## Training
 
@@ -40,7 +41,7 @@ history = trainer.fit(
 )
 ```
 
-The example assumes that the two loaders have already been created using a suitable split for the dataset. Device availability is checked explicitly. CPU is the baseline; accelerator execution is opt-in.
+The example assumes that the two loaders have already been created using a suitable split for the dataset. Device availability is checked explicitly. CPU is the baseline; accelerator execution is opt-in. Regularizers that should not affect validation metrics can be supplied separately through `training_loss_fn`.
 
 ## Checkpoint contract
 

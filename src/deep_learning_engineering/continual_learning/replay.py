@@ -121,9 +121,7 @@ class ReservoirReplayBuffer:
             not isinstance(sample, Tensor) or sample.device.type != "cpu" for sample in features
         ):
             raise ValueError("replay-buffer feature state must contain CPU tensors")
-        if any(
-            not isinstance(target, Tensor) or target.device.type != "cpu" for target in targets
-        ):
+        if any(not isinstance(target, Tensor) or target.device.type != "cpu" for target in targets):
             raise ValueError("replay-buffer target state must contain CPU tensors")
 
         self._random.setstate(state["random_state"])

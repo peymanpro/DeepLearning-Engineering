@@ -16,16 +16,16 @@ The repository is being developed across the deep learning lifecycle:
 
 ## Implemented capabilities
 
-The current codebase contains a first CPU-tested engineering slice:
+The current codebase contains a first CPU-oriented engineering slice:
 
-- Validated tensor classification datasets and deterministic train/validation loaders.
+- Validated tensor classification datasets and deterministic train/validation loaders with explicit split indices.
 - A configurable PyTorch MLP classifier.
-- A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, and epoch callbacks.
+- A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
-- A CPU regression test proving that checkpoint recovery can continue with the same model parameters as an uninterrupted run in the same environment.
-- Continual-learning metrics (backward transfer, forward transfer, and average forgetting) plus bounded reservoir replay memory.
+- A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
+- Continual-learning metrics (backward transfer, forward transfer, and average forgetting), bounded reservoir replay memory, and diagonal empirical-Fisher EWC.
 
-These capabilities are intentionally narrow. The current data helper is for in-memory IID map-style classification data; it is not a general ingestion, stratification, group-splitting, or time-series pipeline.
+These capabilities are intentionally narrow. The current data helper is for in-memory IID map-style classification data; it is not a general ingestion, stratification, group-splitting, or time-series pipeline. EWC is a diagonal single-reference regularizer; task-stream orchestration and benchmark comparisons are still pending.
 
 ## Engineering principles
 
@@ -34,11 +34,11 @@ These capabilities are intentionally narrow. The current data helper is for in-m
 - Keep reusable package code separate from experiments and benchmark protocols.
 - Support CPU execution for lightweight tests; treat accelerators as optional runtime capabilities.
 - Introduce dependencies only when justified by an implemented use case.
-- Require tests, documentation, and validation evidence before describing a capability as complete.
+- Require tests, documentation, and reproducibility evidence before describing a capability as complete.
 
 ## Technology
 
-Python 3.11–3.14, PyTorch (optional installation extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
+Python 3.11–3.14, PyTorch (optional installation extra), NumPy (development and numerical workflows), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
 
 ## Quick start
 
@@ -58,9 +58,9 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation
 
 ## Project status
 
-**Early engineering implementation.** The package foundation and the first data/model/training/checkpoint vertical slice are implemented. The continual-learning metric and replay-memory primitives are also present. CI includes a Python compatibility matrix and a dedicated CPU-PyTorch integration job; the latest commit's run is the source of truth for current validation status.
+**Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI is configured with a Python compatibility matrix and a dedicated CPU-PyTorch integration job; the latest pull-request run is the source of truth for current validation status.
 
-Not yet implemented: broad real-world data ingestion and leakage controls, CNN/residual/sequence/Transformer architecture coverage, MLflow/Hydra/Optuna integrations, AMP/distributed training, EWC and benchmark task streams, interpretability, model serving, and ONNX deployment. They remain roadmap work rather than implied functionality.
+Not yet implemented: broad real-world data ingestion and leakage controls, CNN/residual/sequence/Transformer architecture coverage, MLflow/Hydra/Optuna integrations, AMP/distributed training, standard continual-learning benchmark task streams and replay comparisons, EWC consolidation strategies, interpretability, model serving, and ONNX deployment. They remain roadmap work rather than implied functionality.
 
 ## Documentation
 

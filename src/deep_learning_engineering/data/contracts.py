@@ -41,7 +41,7 @@ class TensorClassificationDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         self.targets = targets.detach().contiguous()
 
     def __len__(self) -> int:
-        return self.features.shape[0]
+        return int(self.features.shape[0])
 
     def __getitem__(self, index: int) -> tuple[torch.Tensor, torch.Tensor]:
         return self.features[index], self.targets[index]
