@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import random
+from contextlib import suppress
 
 import torch
 
@@ -23,11 +24,9 @@ def seed_everything(seed: int, *, deterministic_algorithms: bool = False) -> Non
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
 
-    try:
+    with suppress(ImportError):
         import numpy as np
-    except ImportError:
-        pass
-    else:
+
         np.random.seed(seed)
 
     if deterministic_algorithms:
