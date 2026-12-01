@@ -37,8 +37,10 @@ class TensorClassificationDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         if bool((targets < 0).any()):
             raise ValueError("classification targets must be non-negative")
 
-        self.features = features.detach().contiguous()
-        self.targets = targets.detach().contiguous()
+        # Own an immutable snapshot: detach().contiguous() alone may alias
+        # caller-owned storage when the source tensor is already contiguous.
+        self.features = features.detach().clone(memory_format=torch.contiguous_format)
+        self.targets = targets.detach().clone(memory_format=torch.contiguous_format)
 
     def __len__(self) -> int:
         return int(self.features.shape[0])
