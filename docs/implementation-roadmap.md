@@ -82,7 +82,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 - [ ] Add model diagnostics and selected interpretability methods (e.g. saliency and Grad-CAM).
 - [x] Define a versioned model artifact with architecture identifier, JSON configuration/provenance, state-dict weights, and restricted loading.
-- [ ] Add batch inference and a minimal serving adapter around versioned model artifacts.
+- [x] Add an optional FastAPI multiclass tensor-inference adapter with health and batch-prediction routes.
+- [ ] Add serving contracts for sequence/image models, preprocessing bundles, and production authentication/observability integrations.
 - [ ] Evaluate serialization and optional ONNX export.
 - [ ] Add quantization and monitoring only with concrete requirements and tests.
 
