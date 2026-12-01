@@ -35,7 +35,7 @@ def _validate_json_mapping(value: Mapping[str, Any], *, name: str) -> dict[str, 
     return decoded
 
 
-def _validate_indices(name: str, values: Sequence[int]) -> list[int]:
+def _validate_indices(name: str, values: Sequence[object]) -> list[int]:
     normalized: list[int] = []
     for value in values:
         if isinstance(value, bool) or not isinstance(value, Integral) or value < 0:
