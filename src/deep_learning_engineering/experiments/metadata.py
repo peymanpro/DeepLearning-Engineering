@@ -7,9 +7,9 @@ import json
 import platform
 import sys
 from collections.abc import Mapping, Sequence
-from numbers import Integral
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
+from numbers import Integral
 from typing import Any
 
 import torch
