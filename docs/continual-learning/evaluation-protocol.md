@@ -40,4 +40,4 @@ Do not compare continual-learning methods using different task orders, memory bu
 
 ## Current implementation boundary
 
-The current package provides the metric calculations and a bounded reservoir replay buffer. It does not yet include a benchmark dataset adapter, task-stream abstraction, class-balanced replay, EWC, coreset selection, or a full continual-learning training runner. Those capabilities remain roadmap items.
+The current package provides the matrix-based metrics, a bounded reservoir replay buffer, and diagonal empirical-Fisher EWC. EWC estimates per-example gradients for one reference task, stores CPU reference/Fisher tensors, and exposes a callable quadratic penalty for the training objective. The package does not yet include a benchmark dataset adapter, a task-stream runner, class-balanced replay, coreset selection, online EWC consolidation, or controlled comparisons across continual-learning baselines.
