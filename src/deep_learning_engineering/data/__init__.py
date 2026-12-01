@@ -13,12 +13,12 @@ from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders, create_classification_loaders
 
 if TYPE_CHECKING:
+    from deep_learning_engineering.data.preprocessing_bundle import TabularPreprocessingBundle
     from deep_learning_engineering.data.splitting import (
         DatasetPartitions,
         DatasetSplit,
         SplitStrategy,
     )
-    from deep_learning_engineering.data.preprocessing_bundle import TabularPreprocessingBundle
     from deep_learning_engineering.data.tabular import PreparedTabularClassification
 
 
