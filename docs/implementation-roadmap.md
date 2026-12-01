@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (90 passed, 1 CUDA-dependent skip; 2026-12-02).
+- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (100 passed, 1 CUDA-dependent skip; 2026-12-02).
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
