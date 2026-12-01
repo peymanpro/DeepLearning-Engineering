@@ -146,11 +146,7 @@ class ExperimentConfig:
     def to_dict(self) -> dict[str, Any]:
         """Return a detached, JSON-compatible configuration dictionary."""
 
-        values = {
-            field.name: getattr(self, field.name)
-            for field in fields(self)
-            if field.init
-        }
+        values = {field.name: getattr(self, field.name) for field in fields(self) if field.init}
         values["model_config"] = _thaw_json(self.model_config)
         values["schema_version"] = self.SCHEMA_VERSION
         return _json_object(values, name="experiment configuration")
