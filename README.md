@@ -77,6 +77,7 @@ Not yet implemented: large-scale streaming ingestion and domain-specific leakage
 - [Data contracts and loading](docs/data-engineering/data-contracts.md)
 - [Training, evaluation, and recovery](docs/training/training-lifecycle.md)
 - [Classification metrics and calibration](docs/evaluation/classification.md)
+- [Experiment configuration and runner](docs/experiments/configuration-and-runner.md)
 - [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
 - [Portable model artifacts](docs/deployment/model-artifacts.md)
 - [FastAPI inference adapter](docs/deployment/fastapi-inference.md)
