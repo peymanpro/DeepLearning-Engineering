@@ -5,6 +5,8 @@ import types
 
 import pytest
 
+torch = pytest.importorskip("torch")
+
 from deep_learning_engineering.training.engine import EpochMetrics, EpochRecord
 
 
