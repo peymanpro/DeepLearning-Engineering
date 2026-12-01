@@ -81,9 +81,7 @@ class TransformerSequenceClassifier(nn.Module):
         if batch_size < 1 or time_steps < 1:
             raise ValueError("sequence batch and time dimensions must be non-empty")
         if feature_count != self.input_size:
-            raise ValueError(
-                f"expected {self.input_size} input features, got {feature_count}"
-            )
+            raise ValueError(f"expected {self.input_size} input features, got {feature_count}")
         if time_steps > self.max_sequence_length:
             raise ValueError(
                 f"sequence length {time_steps} exceeds max_sequence_length "
