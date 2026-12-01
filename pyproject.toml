@@ -37,6 +37,11 @@ classifiers = [
 pytorch = [
   "torch>=2.7",
 ]
+tabular = [
+  "numpy>=1.26",
+  "pandas>=2.2",
+  "scikit-learn>=1.6",
+]
 dev = [
   "build>=1.2",
   "mypy>=1.15",
