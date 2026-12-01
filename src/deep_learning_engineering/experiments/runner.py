@@ -190,8 +190,7 @@ def run_tabular_classification_experiment(
                         "experiment artifacts currently require tensor-only model state_dict values"
                     )
                 best_model_state = {
-                    name: value.detach().cpu().clone()
-                    for name, value in state.items()
+                    name: value.detach().cpu().clone() for name, value in state.items()
                 }
             if active_run is not None:
                 active_run.log_epoch(record)
