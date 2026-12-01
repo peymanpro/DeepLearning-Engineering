@@ -25,3 +25,23 @@ def test_seed_everything_repeats_python_and_torch_randomness() -> None:
 def test_seed_everything_rejects_negative_seed() -> None:
     with pytest.raises(ValueError, match="non-negative"):
         seed_everything(-1)
+
+
+def test_checkpoint_restores_numpy_python_and_torch_rng_states(tmp_path) -> None:
+    numpy = pytest.importorskip("numpy")
+    from deep_learning_engineering.training import load_checkpoint, save_checkpoint
+
+    model = torch.nn.Linear(3, 2)
+    optimizer = torch.optim.Adam(model.parameters(), lr=1e-3)
+    seed_everything(91)
+    path = tmp_path / "rng.pt"
+    save_checkpoint(path, model=model, optimizer=optimizer, epoch=0)
+
+    expected_python = random.random()
+    expected_numpy = float(numpy.random.random())
+    expected_torch = torch.rand(3)
+    load_checkpoint(path, model=model, optimizer=optimizer)
+
+    assert random.random() == expected_python
+    assert float(numpy.random.random()) == expected_numpy
+    assert torch.equal(torch.rand(3), expected_torch)
