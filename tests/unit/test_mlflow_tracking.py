@@ -97,9 +97,8 @@ def test_mlflow_tracker_marks_failed_context_and_does_not_suppress(fake_mlflow) 
     from deep_learning_engineering.experiments import MLflowTracker
 
     tracker = MLflowTracker(experiment_name="unit-tests")
-    with pytest.raises(RuntimeError, match="training failed"):
-        with tracker.start_run():
-            raise RuntimeError("training failed")
+    with pytest.raises(RuntimeError, match="training failed"), tracker.start_run():
+        raise RuntimeError("training failed")
 
     assert fake_mlflow.ended == ["FAILED"]
 
@@ -108,9 +107,8 @@ def test_mlflow_tracker_rejects_non_finite_metrics(fake_mlflow) -> None:
     from deep_learning_engineering.experiments import MLflowTracker
 
     tracker = MLflowTracker(experiment_name="unit-tests")
-    with tracker.start_run() as run:
-        with pytest.raises(ValueError, match="finite"):
-            run.log_metrics({"loss": float("nan")}, step=1)
+    with tracker.start_run() as run, pytest.raises(ValueError, match="finite"):
+        run.log_metrics({"loss": float("nan")}, step=1)
 
 
 def test_mlflow_tracker_requires_context_for_logging(fake_mlflow) -> None:
