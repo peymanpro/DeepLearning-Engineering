@@ -106,7 +106,7 @@ class DiagonalEWC:
         }
         fisher_sum = {name: torch.zeros_like(value) for name, value in reference.items()}
 
-        previous_training_mode = model.training
+        previous_training_modes = [(module, module.training) for module in model.modules()]
         model.eval()
         sample_count = 0
         try:
@@ -144,7 +144,8 @@ class DiagonalEWC:
                     if max_samples is not None and sample_count >= max_samples:
                         break
         finally:
-            model.train(previous_training_mode)
+            for module, was_training in previous_training_modes:
+                module.training = was_training
 
         if sample_count == 0:
             raise ValueError("Fisher estimation data loader produced no samples")
