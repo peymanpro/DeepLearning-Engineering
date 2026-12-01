@@ -45,40 +45,38 @@ def test_cpu_training_pipeline_learns_and_evaluates() -> None:
     assert final.loss < initial.loss
 
 
-def test_checkpoint_restores_model_optimizer_and_loader_state(tmp_path) -> None:
-    trainer, train_loader, validation_loader = build_pipeline()
-    trainer.fit(train_loader, validation_loader, epochs=2)
-    generator = train_loader.generator
+def test_checkpoint_resume_matches_uninterrupted_training(tmp_path) -> None:
+    reference, reference_train, reference_validation = build_pipeline()
+    reference.fit(reference_train, reference_validation, epochs=3)
+    generator = reference_train.generator
     assert generator is not None
     checkpoint_path = tmp_path / "nested" / "latest.pt"
     save_checkpoint(
         checkpoint_path,
-        model=trainer.model,
-        optimizer=trainer.optimizer,
-        epoch=2,
-        metadata={"run_id": "integration-test", "best_validation_loss": 0.12},
+        model=reference.model,
+        optimizer=reference.optimizer,
+        epoch=3,
+        metadata={"run_id": "resume-regression", "completed_epochs": 3},
         data_loader_generator=generator,
     )
-    saved_state = {
-        name: tensor.detach().clone() for name, tensor in trainer.model.state_dict().items()
+
+    reference.fit(reference_train, reference_validation, epochs=1, start_epoch=4)
+    expected_state = {
+        name: tensor.detach().clone() for name, tensor in reference.model.state_dict().items()
     }
-    saved_generator_state = generator.get_state().clone()
 
-    trainer.train_epoch(train_loader)
-    assert any(
-        not torch.equal(saved_state[name], tensor)
-        for name, tensor in trainer.model.state_dict().items()
-    )
-
+    resumed, resumed_train, resumed_validation = build_pipeline()
+    resumed_generator = resumed_train.generator
+    assert resumed_generator is not None
     loaded = load_checkpoint(
         checkpoint_path,
-        model=trainer.model,
-        optimizer=trainer.optimizer,
-        data_loader_generator=generator,
+        model=resumed.model,
+        optimizer=resumed.optimizer,
+        data_loader_generator=resumed_generator,
     )
+    assert loaded.epoch == 3
+    assert loaded.metadata["run_id"] == "resume-regression"
 
-    assert loaded.epoch == 2
-    assert loaded.metadata["run_id"] == "integration-test"
-    assert torch.equal(generator.get_state(), saved_generator_state)
-    for name, tensor in trainer.model.state_dict().items():
-        assert torch.equal(saved_state[name], tensor)
+    resumed.fit(resumed_train, resumed_validation, epochs=1, start_epoch=4)
+    for name, tensor in resumed.model.state_dict().items():
+        assert torch.equal(expected_state[name], tensor)
