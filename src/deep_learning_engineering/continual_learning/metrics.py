@@ -47,8 +47,7 @@ def average_forgetting(accuracy_matrix: AccuracyMatrix) -> float:
     forgetting = []
     for task_index in range(task_count - 1):
         best_accuracy = max(
-            accuracy_matrix[stage][task_index]
-            for stage in range(task_index, task_count)
+            accuracy_matrix[stage][task_index] for stage in range(task_index, task_count)
         )
         forgetting.append(best_accuracy - final_row[task_index])
     return sum(forgetting) / len(forgetting)
