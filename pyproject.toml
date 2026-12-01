@@ -45,6 +45,9 @@ tabular = [
 metrics = [
   "torchmetrics>=1.6",
 ]
+vision = [
+  "torchvision>=0.22",
+]
 dev = [
   "build>=1.2",
   "mypy>=1.15",
