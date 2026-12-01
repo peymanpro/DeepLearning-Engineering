@@ -42,7 +42,7 @@ def create_classification_loaders(
         raise ValueError("seed must be non-negative")
     if num_workers < 0:
         raise ValueError("num_workers must be non-negative")
-    sample_count = len(dataset)
+    sample_count = len(dataset)  # type: ignore[arg-type]
     if sample_count < 2:
         raise ValueError("at least two samples are required to create a split")
 
