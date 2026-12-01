@@ -169,7 +169,11 @@ class ExperimentConfig:
         if any(not isinstance(key, str) for key in value):
             raise ValueError("experiment configuration keys must be strings")
         schema_version = value.get("schema_version")
-        if isinstance(schema_version, bool) or schema_version != cls.SCHEMA_VERSION:
+        if (
+            isinstance(schema_version, bool)
+            or not isinstance(schema_version, int)
+            or schema_version != cls.SCHEMA_VERSION
+        ):
             raise ValueError(
                 f"unsupported experiment configuration schema_version: {schema_version!r}"
             )
