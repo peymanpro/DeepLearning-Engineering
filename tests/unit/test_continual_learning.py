@@ -173,6 +173,7 @@ def test_ewc_rejects_empty_data_loader() -> None:
             torch.nn.CrossEntropyLoss(),
         )
 
+
 def test_ewc_estimation_restores_each_submodule_training_mode() -> None:
     from torch.utils.data import DataLoader, TensorDataset
 
