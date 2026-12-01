@@ -27,3 +27,15 @@ def test_resnet18_classifier_rejects_invalid_input() -> None:
         model(torch.randn(2, 3, 16, 16))
     with pytest.raises(ValueError, match="shape"):
         model(torch.randn(2, 64, 64))
+
+
+def test_frozen_resnet_does_not_update_batchnorm_running_statistics() -> None:
+    model = ResNet18Classifier(num_classes=3, pretrained=False, freeze_backbone=True)
+    model.train()
+    running_mean = model.backbone.bn1.running_mean.detach().clone()
+
+    model(torch.randn(4, 3, 64, 64))
+
+    assert not model.backbone.bn1.training
+    assert model.backbone.fc.training
+    assert torch.equal(model.backbone.bn1.running_mean, running_mean)
