@@ -53,6 +53,7 @@ class Trainer:
         grad_clip_norm: float | None = None,
         precision: Precision = "fp32",
         scaler: GradScaler | None = None,
+        accumulate_grad_batches: int = 1,
     ) -> None:
         self.device = torch.device(device)
         if self.device.type == "cuda" and not torch.cuda.is_available():
@@ -75,6 +76,8 @@ class Trainer:
             raise RuntimeError("the selected CUDA device does not support bfloat16")
         if scaler is not None and precision != "fp16":
             raise ValueError("a GradScaler can only be supplied with fp16 precision")
+        if accumulate_grad_batches < 1:
+            raise ValueError("accumulate_grad_batches must be at least one")
 
         self.model = model.to(self.device)
         self.optimizer = optimizer
@@ -87,6 +90,37 @@ class Trainer:
             torch.float16 if precision == "fp16" else torch.bfloat16
         )
         self._autocast_enabled = precision != "fp32"
+        self.accumulate_grad_batches = accumulate_grad_batches
+
+    def _optimizer_step(self, accumulated_samples: int) -> None:
+        """Normalize accumulated gradients by sample count and update parameters."""
+
+        if accumulated_samples < 1:
+            raise ValueError("accumulated_samples must be greater than zero")
+        if self.scaler is not None:
+            self.scaler.unscale_(self.optimizer)
+
+        for parameter in self.model.parameters():
+            if parameter.grad is None:
+                continue
+            parameter.grad.div_(accumulated_samples)
+            if self.scaler is None and not bool(torch.isfinite(parameter.grad).all()):
+                self.optimizer.zero_grad(set_to_none=True)
+                raise FloatingPointError(
+                    "non-finite gradient encountered; optimizer step aborted"
+                )
+
+        if self.grad_clip_norm is not None:
+            torch.nn.utils.clip_grad_norm_(
+                self.model.parameters(),
+                self.grad_clip_norm,
+                error_if_nonfinite=self.scaler is None,
+            )
+        if self.scaler is not None:
+            self.scaler.step(self.optimizer)
+            self.scaler.update()
+        else:
+            self.optimizer.step()
 
     def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
         self.model.train(training)
@@ -95,6 +129,8 @@ class Trainer:
         total_samples = 0
         total_batches = 0
         supports_accuracy = True
+        accumulated_samples = 0
+        accumulated_batches = 0
 
         with torch.set_grad_enabled(training):
             for batch in loader:
@@ -107,7 +143,7 @@ class Trainer:
                 if batch_size == 0:
                     continue
 
-                if training:
+                if training and accumulated_batches == 0:
                     self.optimizer.zero_grad(set_to_none=True)
                 autocast_context = (
                     torch.autocast(
@@ -135,30 +171,17 @@ class Trainer:
                     raise FloatingPointError("non-finite loss encountered; optimizer step aborted")
 
                 if training:
+                    weighted_loss = loss * batch_size
                     if self.scaler is not None:
-                        self.scaler.scale(loss).backward()
-                        self.scaler.unscale_(self.optimizer)
+                        self.scaler.scale(weighted_loss).backward()
                     else:
-                        loss.backward()  # type: ignore[no-untyped-call]
-                        for parameter in self.model.parameters():
-                            if parameter.grad is not None and not bool(
-                                torch.isfinite(parameter.grad).all()
-                            ):
-                                self.optimizer.zero_grad(set_to_none=True)
-                                raise FloatingPointError(
-                                    "non-finite gradient encountered; optimizer step aborted"
-                                )
-                    if self.grad_clip_norm is not None:
-                        torch.nn.utils.clip_grad_norm_(
-                            self.model.parameters(),
-                            self.grad_clip_norm,
-                            error_if_nonfinite=self.scaler is None,
-                        )
-                    if self.scaler is not None:
-                        self.scaler.step(self.optimizer)
-                        self.scaler.update()
-                    else:
-                        self.optimizer.step()
+                        weighted_loss.backward()  # type: ignore[no-untyped-call]
+                    accumulated_samples += batch_size
+                    accumulated_batches += 1
+                    if accumulated_batches >= self.accumulate_grad_batches:
+                        self._optimizer_step(accumulated_samples)
+                        accumulated_samples = 0
+                        accumulated_batches = 0
 
                 total_loss += float(loss.detach().item()) * batch_size
                 total_samples += batch_size
@@ -168,6 +191,8 @@ class Trainer:
                 else:
                     supports_accuracy = False
 
+        if training and accumulated_batches > 0:
+            self._optimizer_step(accumulated_samples)
         if total_samples == 0:
             raise ValueError("data loader produced no samples")
         accuracy = total_correct / total_samples if supports_accuracy else None
