@@ -67,9 +67,11 @@ def capture_experiment_metadata(
     retained with the experiment artifacts.
     """
 
-    if seed < 0:
-        raise ValueError("seed must be non-negative")
-    if split_seed is not None and (isinstance(split_seed, bool) or split_seed < 0):
+    if isinstance(seed, bool) or not isinstance(seed, Integral) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    if split_seed is not None and (
+        isinstance(split_seed, bool) or not isinstance(split_seed, Integral) or split_seed < 0
+    ):
         raise ValueError("split_seed must be a non-negative integer")
     if (train_indices is None) != (validation_indices is None):
         raise ValueError("train_indices and validation_indices must be supplied together")
@@ -83,6 +85,8 @@ def capture_experiment_metadata(
     if train_indices is not None and validation_indices is not None:
         train_values = _validate_indices("train_indices", train_indices)
         validation_values = _validate_indices("validation_indices", validation_indices)
+        if not train_values or not validation_values:
+            raise ValueError("train and validation partitions must not be empty")
         if set(train_values).intersection(validation_values):
             raise ValueError("train and validation indices must be disjoint")
         split_payload_values: dict[str, list[int]] = {
@@ -91,6 +95,8 @@ def capture_experiment_metadata(
         }
         if test_indices is not None:
             test_values = _validate_indices("test_indices", test_indices)
+            if not test_values:
+                raise ValueError("test partition must not be empty")
             if set(train_values).intersection(test_values):
                 raise ValueError("train and test indices must be disjoint")
             if set(validation_values).intersection(test_values):
