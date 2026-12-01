@@ -208,9 +208,7 @@ def test_experiment_runner_logs_configuration_metrics_and_model_artifact(
         "runtime-metadata.json",
         "final-summary.json",
     }.issubset(logged_artifacts)
-    logged_metric_names = {
-        name for metrics, _ in fake_mlflow.metrics for name in metrics
-    }
+    logged_metric_names = {name for metrics, _ in fake_mlflow.metrics for name in metrics}
     assert "train/loss" in logged_metric_names
     assert "validation/loss" in logged_metric_names
     assert "test/loss" in logged_metric_names
