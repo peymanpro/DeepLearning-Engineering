@@ -48,7 +48,7 @@ with tracker.start_run(run_name="mlp-seed-42", tags={"model": "mlp"}) as run:
     run.log_artifact("artifacts/latest.pt", artifact_path="checkpoints")
 ```
 
-The callback maps training/validation loss, accuracy when available, sample and batch counts, and learning rate to step-indexed metrics. The caller owns checkpoint retention, model export, and final holdout evaluation.
+The callback maps training/validation loss, accuracy when available, sample and batch counts, and learning rate to step-indexed metrics. For the supported tabular classification workflow, see [the configuration-driven experiment runner](configuration-and-runner.md). It owns best-validation-checkpoint selection, one final test evaluation, model artifact creation, and optional tracking of the complete run. The lower-level adapter remains available when callers need direct control.
 
 ## API boundaries
 
