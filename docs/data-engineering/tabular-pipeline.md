@@ -53,7 +53,7 @@ assert loaders.test is not None
 # Evaluate once on loaders.test after model choices are fixed.
 ```
 
-For temporal prediction, use `split_strategy="chronological"` and supply `order_column`. Do not use a random split when future observations must be predicted from past observations.
+For temporal prediction, use `split_strategy="chronological"` and supply `order_column`. Equal order/timestamp values are kept together rather than divided across a partition boundary; as a result, realized partition sizes can differ from the requested fractions. If the boundary cannot produce three non-empty partitions without splitting equal timestamps, preparation fails explicitly. Do not use a random split when future observations must be predicted from past observations.
 
 ## Inference
 
