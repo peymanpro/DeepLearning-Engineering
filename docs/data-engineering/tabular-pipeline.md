@@ -55,17 +55,30 @@ assert loaders.test is not None
 
 For temporal prediction, use `split_strategy="chronological"` and supply `order_column`. Equal order/timestamp values are kept together rather than divided across a partition boundary; as a result, realized partition sizes can differ from the requested fractions. If the boundary cannot produce three non-empty partitions without splitting equal timestamps, preparation fails explicitly. Do not use a random split when future observations must be predicted from past observations.
 
-## Inference
+## Portable preprocessing and inference
 
-Use the fitted objects from the training run:
+The fitted tabular transform can be exported into a JSON-only bundle. This preserves exactly the numeric and categorical state learned from the training partition without serializing executable sklearn estimator objects:
 
 ```python
-features = prepared.transform_features(inference_frame)
-class_ids = model(features).argmax(dim=1)
-original_labels = prepared.label_encoder.inverse_transform(class_ids.numpy())
+from deep_learning_engineering.data import TabularPreprocessingBundle
+
+bundle = prepared.to_preprocessing_bundle()
+bundle.save_json("artifacts/customer-churn.preprocessing.json")
+
+# This can run in a separate inference process with the tabular extra installed.
+restored_bundle = TabularPreprocessingBundle.load_json(
+    "artifacts/customer-churn.preprocessing.json"
+)
+features = restored_bundle.transform_features(inference_frame)
+class_ids = model(features).argmax(dim=1).cpu().tolist()
+original_labels = restored_bundle.decode_predictions(class_ids)
 ```
 
-Do not call `fit` on a new inference dataset. That would change feature scaling and category mappings relative to the trained model. Persist the preprocessor and label encoder beside the model artifact (for example with joblib), and validate their versions when loading.
+The bundle records the input feature columns, transformed feature order, train-fitted numeric medians and scaler statistics, categorical imputation values and One-Hot vocabularies, target-label order, source CSV fingerprint when available, schema version, and a canonical SHA-256 fingerprint. The JSON is atomically written and strictly validated on load.
+
+Unknown categorical values produce an all-zero one-hot block, matching the training pipeline's `handle_unknown="ignore"` behavior. Missing numeric/categorical values use the saved train-fitted imputation values. Do not fit a new preprocessor on inference data.
+
+The configuration-driven experiment runner embeds this bundle in the model artifact metadata, so its selected weights and fitted tabular transform travel together. See [model artifacts](../deployment/model-artifacts.md).
 
 ## Provenance and limitations
 
@@ -73,4 +86,4 @@ For CSV input, `source_sha256` fingerprints the exact bytes read from disk. The 
 
 Target classes that are absent from the training split are rejected rather than silently encoded. Missing targets, all-missing training feature columns, infinite numeric values, and invalid split metadata are also rejected.
 
-Preprocessing state is not automatically stored in a model checkpoint or model artifact. Package the fitted preprocessor, label encoder, feature schema, source digest, and model weights together in the experiment artifact. A standardized, versioned preprocessing bundle remains a follow-up deployment task.
+The portable JSON bundle supports only the project's current numeric median-imputation/standardization and categorical most-frequent-imputation/dense-One-Hot pipeline. It does not serialize arbitrary custom sklearn transformers, feature selectors, sparse/high-cardinality encoders, image/text transforms, or distributed data pipelines. Its inference implementation uses pandas, NumPy, and PyTorch; sklearn is not required to apply the already-fitted bundle.

@@ -4,7 +4,7 @@
 
 The current runner is a controlled, single-process workflow for tabular multiclass classification. It composes the existing tabular data preparation, PyTorch Trainer, model artifact format, reproducibility helpers, and optional MLflow adapter.
 
-It is deliberately narrower than a general workflow engine. It does not yet orchestrate image/sequence datasets, distributed trials, hyperparameter search, early stopping, scheduler policies, or preprocessing-bundle deployment.
+It is deliberately narrower than a general workflow engine. It does not yet orchestrate image/sequence datasets, distributed trials, hyperparameter search, early stopping, or scheduler policies.
 
 ## Experiment configuration
 
@@ -106,7 +106,35 @@ The runner uses a fixed epoch budget:
 
 The test loader is not passed to `Trainer.fit`. It is never used to choose an epoch or tune parameters. The runner does not implement early stopping; it completes the configured epochs and selects the best validation checkpoint afterward.
 
-The selected model artifact records the architecture identifier, model configuration, experiment configuration, runtime and dataset provenance, selected epoch, validation measurements, and final test measurements.
+The selected model artifact records the architecture identifier, model configuration, experiment configuration, runtime and dataset provenance, selected epoch, validation measurements, final test measurements, and the portable JSON preprocessing bundle.
+
+## Restore an artifact for inference
+
+The application constructs the architecture explicitly. It then loads the weights and reconstructs the preprocessing contract from the artifact's JSON metadata:
+
+```python
+import torch
+
+from deep_learning_engineering.data import TabularPreprocessingBundle
+from deep_learning_engineering.models import MLPClassifier
+from deep_learning_engineering.serving import load_model_artifact
+
+model = MLPClassifier(input_dim=4, hidden_dims=(128, 64), num_classes=2)
+artifact = load_model_artifact(
+    "artifacts/customer-churn-mlp.pt",
+    model=model,
+    expected_architecture="mlp-classifier",
+)
+bundle = TabularPreprocessingBundle.from_dict(artifact.metadata["preprocessing"]["bundle"])
+
+model.eval()
+with torch.inference_mode():
+    features = bundle.transform_features(inference_frame)
+    class_indices = model(features).argmax(dim=1).cpu().tolist()
+    predicted_labels = bundle.decode_predictions(class_indices)
+```
+
+The bundle preserves the training-time numeric imputation/scaling values, categorical vocabularies, feature order, class-label order, CSV source SHA-256 when available, schema version, and its own canonical SHA-256 fingerprint. It is JSON-only state: no sklearn estimators, pickle payloads, or executable constructors are loaded. This contract intentionally supports only the current dense numeric/categorical tabular preprocessing path.
 
 ## Optional MLflow tracking
 
@@ -138,7 +166,7 @@ The MLflow fluent API is process-global and is not designed for concurrent train
 - Dataset source SHA-256 is present when the prepared object came from the CSV loader. In-memory DataFrames still receive a split-index fingerprint but do not have a source-file fingerprint.
 - Train, validation, and test source indices are represented by counts and a SHA-256 digest in the experiment metadata. Keep the original data and stable row identifiers if the actual row mapping must be reconstructed.
 - `code_revision` is caller-supplied. The runner does not silently guess the current Git commit.
-- The inference artifact contains model weights and JSON metadata only. It does not serialize the fitted scikit-learn preprocessor or label encoder. Keep the `PreparedTabularClassification` object for in-process inference; a portable, versioned preprocessing bundle remains a separate deployment task.
+- The bundle covers only numeric median imputation/standardization and categorical most-frequent imputation/dense One-Hot. Arbitrary custom transformers and high-cardinality sparse/text/image pipelines are not silently coerced into this format.
 - The current runner is single-process. It does not claim distributed determinism or benchmark performance.
 
 See [MLflow tracking](mlflow-tracking.md), [model artifacts](../deployment/model-artifacts.md), and the [implementation roadmap](../implementation-roadmap.md) for current boundaries and remaining work.

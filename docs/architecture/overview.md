@@ -10,13 +10,13 @@ The architecture is incremental: introduce a module or interface when an impleme
 
 | Package | Responsibility | Current implementation |
 |---|---|---|
-| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification data; deterministic loaders; two-way and three-way random, stratified, group-aware and chronological splits; train-fitted CSV tabular preprocessing with optional final holdout test |
+| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification data; deterministic loaders; two-way and three-way random, stratified, group-aware and chronological splits; train-fitted CSV tabular preprocessing with optional final holdout test and a JSON-only portable inference bundle |
 | models | Reusable neural network components | MLP, GRU/LSTM, Transformer encoder, and optional TorchVision ResNet-18 classifier |
 | training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, mixed precision, accumulation, and atomic checkpoints |
 | evaluation | Model quality diagnostics | Optional TorchMetrics multiclass classification reports and calibration error |
 | experiments | Versioned run configuration, orchestration, provenance, and tracking | JSON experiment config; tabular classification runner; validation-based model selection; final holdout evaluation; optional MLflow integration |
 | continual_learning | Task sequence evaluation, replay, regularization, and forgetting analysis | Sequential task runner, reservoir replay, diagonal empirical-Fisher EWC, BWT/FWT/average forgetting |
-| serving | Inference artifact and API boundaries | Versioned state-dict model artifacts and optional FastAPI tensor-classification API |
+| serving | Inference artifact and API boundaries | Versioned state-dict model artifacts with embedded tabular preprocessing metadata and optional FastAPI tensor-classification API |
 | utils | Shared runtime utilities | Python/NumPy/PyTorch seed initialization |
 
 This table describes implemented components, not general production readiness. The tabular pipeline is a local dense CSV path; the task runner is a basic sequential protocol; the API is an inference adapter without production authentication or observability.

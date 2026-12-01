@@ -19,6 +19,11 @@ from torch.utils.data import DataLoader
 
 from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders
+from deep_learning_engineering.data.preprocessing_bundle import (
+    CategoricalFeatureState,
+    NumericFeatureState,
+    TabularPreprocessingBundle,
+)
 from deep_learning_engineering.data.splitting import (
     DatasetPartitions,
     DatasetSplit,
@@ -42,9 +47,10 @@ def _normalize_categorical_columns(
 class PreparedTabularClassification:
     """Train/validation/test tensors and fitted train-only preprocessing state.
 
-    Keep this object (or serialize its fitted preprocessing objects with joblib)
-    alongside the model artifact. New inference data must use transform_features
-    and encode_targets; fitting a new preprocessor on inference data is leakage.
+    Use to_preprocessing_bundle() to export the fitted transform as a versioned,
+    JSON-only inference contract. New inference data must use transform_features
+    or that exported bundle; fitting a new preprocessor on inference data leaks
+    information from the inference distribution.
     """
 
     train_dataset: TensorClassificationDataset
@@ -68,6 +74,67 @@ class PreparedTabularClassification:
         """Original target labels in their encoded integer order."""
 
         return tuple(self.label_encoder.classes_.tolist())
+
+    def to_preprocessing_bundle(self) -> TabularPreprocessingBundle:
+        """Export fitted sklearn state as a safe, versioned JSON preprocessing bundle.
+
+        Only the supported numeric and categorical pipelines created by this
+        module can be exported. The bundle stores scalar statistics and category
+        vocabularies, not executable sklearn objects or pickle payloads.
+        """
+
+        numeric_states: list[NumericFeatureState] = []
+        if self.numeric_columns:
+            numeric_pipeline = self.preprocessor.named_transformers_["numeric"]
+            numeric_imputer = numeric_pipeline.named_steps["imputer"]
+            numeric_scaler = numeric_pipeline.named_steps["scaler"]
+            for index, column in enumerate(self.numeric_columns):
+                numeric_states.append(
+                    NumericFeatureState(
+                        column=column,
+                        impute_value=float(numeric_imputer.statistics_[index]),
+                        mean=float(numeric_scaler.mean_[index]),
+                        scale=float(numeric_scaler.scale_[index]),
+                    )
+                )
+
+        categorical_states: list[CategoricalFeatureState] = []
+        if self.categorical_columns:
+            categorical_pipeline = self.preprocessor.named_transformers_["categorical"]
+            categorical_imputer = categorical_pipeline.named_steps["imputer"]
+            categorical_encoder = categorical_pipeline.named_steps["onehot"]
+            for index, column in enumerate(self.categorical_columns):
+                impute_value = categorical_imputer.statistics_[index]
+                categories = tuple(str(value) for value in categorical_encoder.categories_[index])
+                categorical_states.append(
+                    CategoricalFeatureState(
+                        column=column,
+                        impute_value=str(impute_value),
+                        categories=categories,
+                    )
+                )
+
+        class_labels: list[str | int | float | bool] = []
+        for value in self.class_names:
+            normalized = value.item() if isinstance(value, np.generic) else value
+            if type(normalized) not in (str, int, float, bool):
+                raise ValueError(
+                    "portable preprocessing bundles support string, boolean, integer, "
+                    "and finite floating-point target labels"
+                )
+            if isinstance(normalized, float) and not np.isfinite(normalized):
+                raise ValueError("portable preprocessing target labels must be finite")
+            class_labels.append(normalized)
+
+        return TabularPreprocessingBundle(
+            feature_columns=self.feature_columns,
+            numeric_features=tuple(numeric_states),
+            categorical_features=tuple(categorical_states),
+            transformed_feature_names=self.transformed_feature_names,
+            target_column=self.target_column,
+            class_labels=tuple(class_labels),
+            source_sha256=self.source_sha256,
+        )
 
     def transform_features(self, frame: pd.DataFrame) -> torch.Tensor:
         """Transform new rows with the scaler/imputer/encoder fitted on train rows."""

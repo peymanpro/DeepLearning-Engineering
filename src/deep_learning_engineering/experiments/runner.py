@@ -155,6 +155,13 @@ def run_tabular_classification_experiment(
         "class_count": len(prepared.class_names),
     }
 
+    preprocessing_bundle = prepared.to_preprocessing_bundle()
+    metadata["preprocessing"] = {
+        "bundle_schema_version": preprocessing_bundle.schema_version,
+        "bundle_sha256": preprocessing_bundle.fingerprint,
+        "bundle": preprocessing_bundle.to_dict(),
+    }
+
     def execute(active_run: MLflowRun | None) -> ExperimentResult:
         start_time = time.perf_counter()
         if active_run is not None:

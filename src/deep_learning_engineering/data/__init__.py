@@ -13,6 +13,11 @@ from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders, create_classification_loaders
 
 if TYPE_CHECKING:
+    from deep_learning_engineering.data.preprocessing_bundle import (
+        CategoricalFeatureState,
+        NumericFeatureState,
+        TabularPreprocessingBundle,
+    )
     from deep_learning_engineering.data.splitting import (
         DatasetPartitions,
         DatasetSplit,
@@ -22,6 +27,10 @@ if TYPE_CHECKING:
 
 
 _LAZY_EXPORTS = {
+    "CategoricalFeatureState": (
+        "deep_learning_engineering.data.preprocessing_bundle",
+        "CategoricalFeatureState",
+    ),
     "DatasetPartitions": ("deep_learning_engineering.data.splitting", "DatasetPartitions"),
     "DatasetSplit": ("deep_learning_engineering.data.splitting", "DatasetSplit"),
     "SplitStrategy": ("deep_learning_engineering.data.splitting", "SplitStrategy"),
@@ -30,9 +39,17 @@ _LAZY_EXPORTS = {
         "deep_learning_engineering.data.splitting",
         "split_train_validation_test_indices",
     ),
+    "NumericFeatureState": (
+        "deep_learning_engineering.data.preprocessing_bundle",
+        "NumericFeatureState",
+    ),
     "PreparedTabularClassification": (
         "deep_learning_engineering.data.tabular",
         "PreparedTabularClassification",
+    ),
+    "TabularPreprocessingBundle": (
+        "deep_learning_engineering.data.preprocessing_bundle",
+        "TabularPreprocessingBundle",
     ),
     "load_tabular_classification_csv": (
         "deep_learning_engineering.data.tabular",
@@ -62,12 +79,15 @@ def __getattr__(name: str) -> Any:
 
 
 __all__ = [
+    "CategoricalFeatureState",
     "DataLoaders",
     "DatasetPartitions",
     "DatasetSplit",
+    "NumericFeatureState",
     "PreparedTabularClassification",
     "SplitStrategy",
     "TensorClassificationDataset",
+    "TabularPreprocessingBundle",
     "create_classification_loaders",
     "load_tabular_classification_csv",
     "prepare_tabular_classification",
