@@ -18,6 +18,7 @@ if TYPE_CHECKING:
         DatasetSplit,
         SplitStrategy,
     )
+    from deep_learning_engineering.data.preprocessing_bundle import TabularPreprocessingBundle
     from deep_learning_engineering.data.tabular import PreparedTabularClassification
 
 
@@ -33,6 +34,10 @@ _LAZY_EXPORTS = {
     "PreparedTabularClassification": (
         "deep_learning_engineering.data.tabular",
         "PreparedTabularClassification",
+    ),
+    "TabularPreprocessingBundle": (
+        "deep_learning_engineering.data.preprocessing_bundle",
+        "TabularPreprocessingBundle",
     ),
     "load_tabular_classification_csv": (
         "deep_learning_engineering.data.tabular",
@@ -68,6 +73,7 @@ __all__ = [
     "PreparedTabularClassification",
     "SplitStrategy",
     "TensorClassificationDataset",
+    "TabularPreprocessingBundle",
     "create_classification_loaders",
     "load_tabular_classification_csv",
     "prepare_tabular_classification",
