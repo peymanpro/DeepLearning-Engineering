@@ -18,6 +18,17 @@ class DataLoaders:
     validation_samples: int
     train_indices: tuple[int, ...]
     validation_indices: tuple[int, ...]
+    test: DataLoader[tuple[torch.Tensor, torch.Tensor]] | None = None
+    test_samples: int = 0
+    test_indices: tuple[int, ...] = ()
+
+    def __post_init__(self) -> None:
+        if self.test_samples < 0:
+            raise ValueError("test_samples must be non-negative")
+        if self.test is None and (self.test_samples != 0 or self.test_indices):
+            raise ValueError("test metadata cannot be supplied without a test loader")
+        if self.test is not None and self.test_samples != len(self.test_indices):
+            raise ValueError("test_samples must match the number of test indices")
 
 
 def create_classification_loaders(
