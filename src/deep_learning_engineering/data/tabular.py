@@ -197,9 +197,7 @@ def prepare_tabular_classification(
         raise ValueError(f"excluded columns were not found: {sorted(unknown_exclusions)}")
 
     feature_columns = tuple(
-        column
-        for column in frame.columns
-        if column != target_column and column not in excluded
+        column for column in frame.columns if column != target_column and column not in excluded
     )
     if not feature_columns:
         raise ValueError("at least one feature column is required")
@@ -224,8 +222,7 @@ def prepare_tabular_classification(
 
     feature_frame = frame.loc[:, feature_columns].copy()
     numeric_columns = tuple(
-        str(column)
-        for column in feature_frame.select_dtypes(include=["number"]).columns
+        str(column) for column in feature_frame.select_dtypes(include=["number"]).columns
     )
     categorical_columns = tuple(
         column for column in feature_columns if column not in numeric_columns
@@ -311,9 +308,7 @@ def prepare_tabular_classification(
             "use a different split strategy or collect more examples"
         ) from error
 
-    transformed_feature_names = tuple(
-        str(name) for name in preprocessor.get_feature_names_out()
-    )
+    transformed_feature_names = tuple(str(name) for name in preprocessor.get_feature_names_out())
     train_dataset = TensorClassificationDataset(
         torch.from_numpy(np.ascontiguousarray(train_features_array)),
         torch.from_numpy(train_targets_array.astype(np.int64, copy=False)),
