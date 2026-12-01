@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (90 passed, 1 CUDA-dependent skip; 2026-12-02).
+- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (100 passed, 1 CUDA-dependent skip; 2026-12-02).
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
@@ -21,7 +21,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add shape, dtype, finite-value, and batch-contract validation.
 - [x] Add an end-to-end CPU training and evaluation test.
 
-**Acceptance:** a small CPU experiment consumes validated batches, trains a model, and reports evaluation metrics.
+**Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
 **Validation evidence (2026-12-02):** CI passes on Python 3.11–3.14. The dedicated CPU-PyTorch job passes the full suite (90 passed, 1 CUDA-dependent skip) and builds the distribution.
 
@@ -54,7 +54,9 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 - [x] Add a local CSV adapter for tabular classification with source SHA-256 fingerprinting.
 - [x] Fit numeric imputation/scaling and categorical imputation/one-hot encoding on training rows only; reuse the fitted transform at inference.
-- [x] Add stratified, group-aware, and chronological split strategies with explicit source indices.
+- [x] Add stratified, group-aware, and chronological two-way and three-way splitting with explicit source indices.
+- [x] Add an optional final held-out test dataset and deterministic test loader for tabular classification.
+- [x] Fit all tabular preprocessing and target encoding on training rows only; apply the fitted state to validation, test, and inference data.
 - [ ] Add domain-specific leakage checks, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.

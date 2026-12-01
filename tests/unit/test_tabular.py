@@ -132,3 +132,62 @@ def test_tabular_preparation_rejects_unknown_validation_labels() -> None:
             order_column="event_time",
             validation_fraction=0.2,
         )
+
+
+def test_three_way_preparation_keeps_test_holdout_and_fits_preprocessor_on_train_only() -> None:
+    frame = make_frame()
+    prepared = prepare_tabular_classification(
+        frame,
+        target_column="target",
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=29,
+    )
+    assert prepared.test_dataset is not None
+    assert len(prepared.train_dataset) + len(prepared.validation_dataset) + len(
+        prepared.test_dataset
+    ) == len(frame)
+    assert len(prepared.split.train_indices) == 72
+    assert len(prepared.split.validation_indices) == 24
+    assert len(prepared.split.test_indices) == 24
+
+    train_rows = set(prepared.split.train_indices)
+    validation_rows = set(prepared.split.validation_indices)
+    test_rows = set(prepared.split.test_indices)
+    assert train_rows.isdisjoint(validation_rows)
+    assert train_rows.isdisjoint(test_rows)
+    assert validation_rows.isdisjoint(test_rows)
+    assert train_rows | validation_rows | test_rows == set(range(len(frame)))
+
+    scaler = prepared.preprocessor.named_transformers_["numeric"].named_steps["scaler"]
+    expected_train_mean = frame.iloc[list(prepared.split.train_indices)]["signal"].mean()
+    signal_index = prepared.numeric_columns.index("signal")
+    assert scaler.mean_[signal_index] == pytest.approx(expected_train_mean)
+
+    loaders = prepared.create_loaders(batch_size=16, seed=41)
+    assert loaders.test is not None
+    assert loaders.test_samples == 24
+    assert loaders.test_indices == prepared.split.test_indices
+    test_features, test_targets = next(iter(loaders.test))
+    assert test_features.shape[1] == len(prepared.transformed_feature_names)
+    assert test_targets.dtype == torch.int64
+
+
+def test_three_way_chronological_tabular_pipeline_keeps_latest_test_rows() -> None:
+    frame = make_frame()
+    frame["event_time"] = pd.date_range("2025-01-01", periods=len(frame), freq="h")
+    prepared = prepare_tabular_classification(
+        frame,
+        target_column="target",
+        split_strategy="chronological",
+        order_column="event_time",
+        validation_fraction=0.15,
+        test_fraction=0.15,
+    )
+    train_times = frame.iloc[list(prepared.split.train_indices)]["event_time"]
+    validation_times = frame.iloc[list(prepared.split.validation_indices)]["event_time"]
+    test_times = frame.iloc[list(prepared.split.test_indices)]["event_time"]
+
+    assert train_times.max() < validation_times.min()
+    assert validation_times.max() < test_times.min()
+    assert prepared.test_dataset is not None

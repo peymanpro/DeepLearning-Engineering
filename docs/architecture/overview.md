@@ -10,7 +10,7 @@ The architecture is incremental: introduce a module or interface when an impleme
 
 | Package | Responsibility | Current implementation |
 |---|---|---|
-| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification data; deterministic loaders; random, stratified, group-aware and chronological splits; train-fitted CSV tabular preprocessing |
+| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification data; deterministic loaders; two-way and three-way random, stratified, group-aware and chronological splits; train-fitted CSV tabular preprocessing with optional final holdout test |
 | models | Reusable neural network components | MLP, GRU/LSTM, Transformer encoder, and optional TorchVision ResNet-18 classifier |
 | training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, mixed precision, accumulation, and atomic checkpoints |
 | evaluation | Model quality diagnostics | Optional TorchMetrics multiclass classification reports and calibration error |

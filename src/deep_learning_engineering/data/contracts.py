@@ -20,8 +20,8 @@ class TensorClassificationDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
             raise ValueError("targets must have shape (samples,)")
         if features.shape[0] != targets.shape[0]:
             raise ValueError("features and targets must contain the same number of samples")
-        if features.shape[0] < 2:
-            raise ValueError("at least two samples are required")
+        if features.shape[0] < 1:
+            raise ValueError("at least one sample is required")
         if features.shape[1] < 1:
             raise ValueError("features must contain at least one feature")
         if not features.is_floating_point():

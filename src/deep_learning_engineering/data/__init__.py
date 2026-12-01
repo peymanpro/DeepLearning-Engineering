@@ -13,14 +13,23 @@ from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders, create_classification_loaders
 
 if TYPE_CHECKING:
-    from deep_learning_engineering.data.splitting import DatasetSplit, SplitStrategy
+    from deep_learning_engineering.data.splitting import (
+        DatasetPartitions,
+        DatasetSplit,
+        SplitStrategy,
+    )
     from deep_learning_engineering.data.tabular import PreparedTabularClassification
 
 
 _LAZY_EXPORTS = {
+    "DatasetPartitions": ("deep_learning_engineering.data.splitting", "DatasetPartitions"),
     "DatasetSplit": ("deep_learning_engineering.data.splitting", "DatasetSplit"),
     "SplitStrategy": ("deep_learning_engineering.data.splitting", "SplitStrategy"),
     "split_indices": ("deep_learning_engineering.data.splitting", "split_indices"),
+    "split_train_validation_test_indices": (
+        "deep_learning_engineering.data.splitting",
+        "split_train_validation_test_indices",
+    ),
     "PreparedTabularClassification": (
         "deep_learning_engineering.data.tabular",
         "PreparedTabularClassification",
@@ -54,6 +63,7 @@ def __getattr__(name: str) -> Any:
 
 __all__ = [
     "DataLoaders",
+    "DatasetPartitions",
     "DatasetSplit",
     "PreparedTabularClassification",
     "SplitStrategy",
@@ -62,4 +72,5 @@ __all__ = [
     "load_tabular_classification_csv",
     "prepare_tabular_classification",
     "split_indices",
+    "split_train_validation_test_indices",
 ]
