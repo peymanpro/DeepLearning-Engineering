@@ -113,6 +113,7 @@ class PreparedTabularClassification:
             raise ValueError("num_workers must be non-negative")
 
         generator = torch.Generator().manual_seed(seed)
+        validation_generator = torch.Generator().manual_seed(seed + 1)
         train_loader = DataLoader(
             self.train_dataset,
             batch_size=batch_size,
@@ -125,6 +126,7 @@ class PreparedTabularClassification:
             self.validation_dataset,
             batch_size=batch_size,
             shuffle=False,
+            generator=validation_generator,
             num_workers=num_workers,
             drop_last=False,
         )
