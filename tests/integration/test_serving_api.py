@@ -52,7 +52,11 @@ def test_classification_api_rejects_wrong_feature_width_and_non_finite_data() ->
         )
     )
     wrong_width = client.post("/v1/predict", json={"features": [[1.0, 2.0, 3.0]]})
-    non_finite = client.post("/v1/predict", json={"features": [[float("nan"), 1.0]]})
+    non_finite = client.post(
+        "/v1/predict",
+        content='{"features": [[NaN, 1.0]]}',
+        headers={"content-type": "application/json"},
+    )
 
     assert wrong_width.status_code == 422
     assert non_finite.status_code == 422
