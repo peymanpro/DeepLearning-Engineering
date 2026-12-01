@@ -10,7 +10,8 @@ from deep_learning_engineering.serving import load_model_artifact, save_model_ar
 def test_model_artifact_round_trip_restores_weights_and_metadata(tmp_path) -> None:
     torch.manual_seed(101)
     original = torch.nn.Sequential(torch.nn.Linear(4, 8), torch.nn.GELU(), torch.nn.Linear(8, 3))
-    expected = original(torch.randn(5, 4))
+    sample = torch.randn(5, 4)
+    expected = original(sample)
     artifact_path = tmp_path / "nested" / "classifier.pt"
 
     save_model_artifact(
@@ -32,7 +33,7 @@ def test_model_artifact_round_trip_restores_weights_and_metadata(tmp_path) -> No
         expected_architecture="sequential-mlp",
     )
 
-    assert torch.equal(expected, restored(torch.randn(5, 4))) is False
+    assert torch.equal(expected, restored(sample))
     assert loaded.architecture == "sequential-mlp"
     assert loaded.model_config["num_classes"] == 3
     assert loaded.metadata["dataset_sha256"] == "abc123"
