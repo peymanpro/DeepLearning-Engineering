@@ -45,7 +45,7 @@ def _scalar_key(value: JSONScalar) -> tuple[str, str]:
 
 
 def _finite_number(value: object, *, name: str) -> float:
-    if type(value) not in (int, float):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError(f"{name} must be a finite JSON number")
     number = float(value)
     if not math.isfinite(number):
@@ -79,8 +79,8 @@ class NumericFeatureState:
     scale: float
 
     def __post_init__(self) -> None:
-        if not self.column:
-            raise ValueError("numeric feature column must not be empty")
+        if not isinstance(self.column, str) or not self.column:
+            raise ValueError("numeric feature column must be a non-empty string")
         for field_name in ("impute_value", "mean", "scale"):
             value = getattr(self, field_name)
             if type(value) not in (int, float) or not math.isfinite(value):
@@ -106,8 +106,8 @@ class CategoricalFeatureState:
     categories: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        if not self.column:
-            raise ValueError("categorical feature column must not be empty")
+        if not isinstance(self.column, str) or not self.column:
+            raise ValueError("categorical feature column must be a non-empty string")
         if not isinstance(self.impute_value, str):
             raise ValueError("categorical impute_value must be a string")
         categories = tuple(self.categories)
@@ -208,6 +208,8 @@ class TabularPreprocessingBundle:
         object.__setattr__(self, "class_labels", normalized_labels)
 
         if self.source_sha256 is not None:
+            if not isinstance(self.source_sha256, str):
+                raise ValueError("source_sha256 must be a lowercase SHA-256 hexadecimal digest")
             if (
                 len(self.source_sha256) != 64
                 or any(character not in "0123456789abcdef" for character in self.source_sha256)
