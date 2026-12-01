@@ -453,7 +453,9 @@ class TabularPreprocessingBundle:
 
         for feature in self.categorical_features:
             normalized = frame[feature.column].astype("string").astype(object).to_numpy()
-            category_indices = {category: index for index, category in enumerate(feature.categories)}
+            category_indices = {
+                category: index for index, category in enumerate(feature.categories)
+            }
             encoded = np.zeros((row_count, len(feature.categories)), dtype=np.float32)
             for row_index, raw_value in enumerate(normalized):
                 category = feature.impute_value if pd.isna(raw_value) else str(raw_value)
