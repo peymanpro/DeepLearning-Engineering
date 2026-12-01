@@ -62,9 +62,10 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 ## Milestone 5 — Advanced training and optimization
 
-- [ ] Add transfer learning and fine-tuning workflows.
-- [ ] Add mixed precision with safe CPU fallback and tests.
-- [ ] Add gradient accumulation and checkpointing where justified.
+- [x] Add a pretrained TorchVision ResNet-18 adapter with frozen-backbone/head-only fine-tuning.
+- [x] Add CPU BF16 and CUDA FP16 automatic mixed precision; validate CPU BF16 and GradScaler checkpoint state in CI. CUDA FP16 runtime validation remains hardware-dependent.
+- [x] Add sample-weighted gradient accumulation, including incomplete final accumulation windows, with an equivalence regression test.
+- [ ] Add activation/gradient checkpointing when memory measurements justify it.
 - [ ] Evaluate distributed training.
 - [ ] Integrate hyperparameter optimization with Optuna.
 
