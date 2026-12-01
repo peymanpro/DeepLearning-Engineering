@@ -8,6 +8,7 @@ import os
 import tempfile
 from dataclasses import dataclass, fields
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any, ClassVar, Literal, Mapping
 
 OptimizerName = Literal["adam", "adamw", "sgd"]
@@ -29,6 +30,22 @@ def _json_object(value: Mapping[str, Any], *, name: str) -> dict[str, Any]:
     if not isinstance(decoded, dict):
         raise ValueError(f"{name} must be a JSON object")
     return decoded
+
+
+def _freeze_json(value: Any) -> Any:
+    if isinstance(value, dict):
+        return MappingProxyType({key: _freeze_json(item) for key, item in value.items()})
+    if isinstance(value, list):
+        return tuple(_freeze_json(item) for item in value)
+    return value
+
+
+def _thaw_json(value: Any) -> Any:
+    if isinstance(value, Mapping):
+        return {key: _thaw_json(item) for key, item in value.items()}
+    if isinstance(value, tuple):
+        return [_thaw_json(item) for item in value]
+    return value
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,7 +141,7 @@ class ExperimentConfig:
             raise ValueError("deterministic_algorithms must be a boolean")
 
         normalized_model_config = _json_object(self.model_config, name="model_config")
-        object.__setattr__(self, "model_config", normalized_model_config)
+        object.__setattr__(self, "model_config", _freeze_json(normalized_model_config))
 
     def to_dict(self) -> dict[str, Any]:
         """Return a detached, JSON-compatible configuration dictionary."""
@@ -134,6 +151,7 @@ class ExperimentConfig:
             for field in fields(self)
             if field.init
         }
+        values["model_config"] = _thaw_json(self.model_config)
         values["schema_version"] = self.SCHEMA_VERSION
         return _json_object(values, name="experiment configuration")
 
