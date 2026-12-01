@@ -49,8 +49,13 @@ def test_config_detaches_model_configuration_from_caller_mutations() -> None:
     model_config["hidden_dims"].append(8)
     model_config["num_classes"] = 4
 
-    assert config.model_config["hidden_dims"] == [32, 16]
+    assert config.model_config["hidden_dims"] == (32, 16)
     assert config.model_config["num_classes"] == 2
+    with pytest.raises(TypeError):
+        config.model_config["num_classes"] = 4
+    with pytest.raises(AttributeError):
+        config.model_config["hidden_dims"].append(8)
+    assert config.to_dict()["model_config"]["hidden_dims"] == [32, 16]
 
 
 @pytest.mark.parametrize(
