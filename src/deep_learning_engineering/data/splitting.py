@@ -54,7 +54,8 @@ def split_indices(
     - chronological: reserve the latest observations by the supplied order key.
 
     Group and chronological splits are mutually exclusive. This helper does not
-    implement nested validation, cross-validation, or a final untouched test set.
+    implement nested validation or cross-validation. Use split_train_validation_test_indices
+    when a final untouched test partition is required.
     """
 
     if sample_count < 2:
