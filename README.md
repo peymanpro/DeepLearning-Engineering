@@ -26,6 +26,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
 - Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts.
 - Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
+- Optional FastAPI tensor-classification API with health and batch-prediction endpoints.
 - A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
@@ -44,7 +45,7 @@ These capabilities are intentionally scoped. The tabular pipeline handles local 
 
 ## Technology
 
-Python 3.11–3.14, PyTorch (optional installation extra), NumPy, pandas and scikit-learn (optional tabular extra), TorchMetrics (optional metrics extra), TorchVision (optional vision extra), MLflow (optional tracking extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
+Python 3.11–3.14, PyTorch (optional installation extra), NumPy, pandas and scikit-learn (optional tabular extra), TorchMetrics (optional metrics extra), TorchVision (optional vision extra), MLflow (optional tracking extra), FastAPI/Uvicorn (optional serving extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
 
 ## Quick start
 
@@ -76,6 +77,7 @@ Not yet implemented: broad real-world data ingestion and leakage controls, CNN/r
 - [Classification metrics and calibration](docs/evaluation/classification.md)
 - [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
 - [Portable model artifacts](docs/deployment/model-artifacts.md)
+- [FastAPI inference adapter](docs/deployment/fastapi-inference.md)
 - [Continual-learning documentation](docs/continual-learning/README.md)
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision records](docs/decisions/)
