@@ -8,7 +8,6 @@ dynamic = ["version"]
 description = "Research-informed engineering components for reliable deep learning systems."
 readme = "README.md"
 requires-python = ">=3.11,<3.15"
-license = { text = "License not yet selected; see repository README." }
 authors = [
   { name = "Peyman Salimi" },
 ]
