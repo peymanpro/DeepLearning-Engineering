@@ -70,3 +70,13 @@ def test_split_requires_strategy_specific_metadata() -> None:
 def test_split_rejects_misaligned_group_metadata() -> None:
     with pytest.raises(ValueError, match="one-dimensional array"):
         split_indices(10, strategy="group", groups=[1, 2, 3])
+
+
+
+def test_split_rejects_metadata_for_the_wrong_strategy() -> None:
+    with pytest.raises(ValueError, match="groups can only"):
+        split_indices(10, strategy="random", groups=np.arange(10))
+    with pytest.raises(ValueError, match="order can only"):
+        split_indices(10, strategy="random", order=np.arange(10))
+    with pytest.raises(ValueError, match="labels can only"):
+        split_indices(10, strategy="random", labels=np.arange(10))
