@@ -24,12 +24,14 @@ def test_multiclass_report_returns_macro_metrics_and_confusion_matrix() -> None:
     assert report.samples == 4
     assert report.accuracy == pytest.approx(0.75)
     assert report.confusion_matrix.shape == (3, 3)
-    assert report.confusion_matrix.tolist() == [[1, 0, 0], [0, 1, 0], [0, 1, 1]]
-    assert report.precision_per_class == pytest.approx((1.0, 0.5, 1.0))
+    assert report.confusion_matrix.tolist() == [[1, 0, 0], [0, 1, 1], [0, 0, 1]]
+    assert report.precision_per_class == pytest.approx((1.0, 1.0, 0.5))
     assert report.recall_per_class == pytest.approx((1.0, 0.5, 1.0))
-    assert report.f1_per_class == pytest.approx((1.0, 0.5, 1.0))
+    assert report.f1_per_class == pytest.approx((1.0, 2.0 / 3.0, 2.0 / 3.0))
     assert report.support_per_class == (1, 2, 1)
-    assert report.macro_f1 == pytest.approx(5.0 / 6.0)
+    assert report.macro_precision == pytest.approx(5.0 / 6.0)
+    assert report.macro_recall == pytest.approx(5.0 / 6.0)
+    assert report.macro_f1 == pytest.approx(7.0 / 9.0)
     assert 0.0 <= report.expected_calibration_error <= 1.0
 
 
