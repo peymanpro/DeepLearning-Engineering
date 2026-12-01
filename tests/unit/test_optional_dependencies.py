@@ -3,6 +3,10 @@
 import subprocess
 import sys
 
+import pytest
+
+torch = pytest.importorskip("torch")
+
 
 def test_core_data_import_does_not_eagerly_import_tabular_stack() -> None:
     script = """
