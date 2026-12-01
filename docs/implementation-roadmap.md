@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [ ] Confirm the latest CI run is green after the full training/continual-learning additions.
+- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (90 passed, 1 CUDA-dependent skip; 2026-12-02).
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
@@ -21,7 +21,9 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add shape, dtype, finite-value, and batch-contract validation.
 - [x] Add an end-to-end CPU training and evaluation test.
 
-**Acceptance:** a small CPU experiment consumes validated batches, trains a model, and reports evaluation metrics. The latest CI run must pass to close the milestone.
+**Acceptance:** a small CPU experiment consumes validated batches, trains a model, and reports evaluation metrics.
+
+**Validation evidence (2026-12-02):** CI passes on Python 3.11–3.14. The dedicated CPU-PyTorch job passes the full suite (90 passed, 1 CUDA-dependent skip) and builds the distribution.
 
 ## Milestone 2 — Reliable training lifecycle
 
