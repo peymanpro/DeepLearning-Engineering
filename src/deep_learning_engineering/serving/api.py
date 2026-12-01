@@ -13,7 +13,7 @@ from torch import nn
 class PredictionRequest(BaseModel):
     """JSON payload containing already-preprocessed model feature rows."""
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
     features: list[list[float]] = Field(min_length=1)
 
 
