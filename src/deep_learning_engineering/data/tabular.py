@@ -19,7 +19,13 @@ from torch.utils.data import DataLoader
 
 from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders
-from deep_learning_engineering.data.splitting import DatasetSplit, SplitStrategy, split_indices
+from deep_learning_engineering.data.splitting import (
+    DatasetPartitions,
+    DatasetSplit,
+    SplitStrategy,
+    split_indices,
+    split_train_validation_test_indices,
+)
 
 
 def _normalize_categorical_columns(
@@ -34,7 +40,7 @@ def _normalize_categorical_columns(
 
 @dataclass(slots=True)
 class PreparedTabularClassification:
-    """Train/validation tensors and fitted train-only preprocessing state.
+    """Train/validation/test tensors and fitted train-only preprocessing state.
 
     Keep this object (or serialize its fitted preprocessing objects with joblib)
     alongside the model artifact. New inference data must use transform_features
@@ -43,7 +49,7 @@ class PreparedTabularClassification:
 
     train_dataset: TensorClassificationDataset
     validation_dataset: TensorClassificationDataset
-    split: DatasetSplit
+    split: DatasetSplit | DatasetPartitions
     preprocessor: ColumnTransformer
     label_encoder: LabelEncoder
     feature_columns: tuple[str, ...]
@@ -52,6 +58,7 @@ class PreparedTabularClassification:
     transformed_feature_names: tuple[str, ...]
     target_column: str
     source_sha256: str | None = None
+    test_dataset: TensorClassificationDataset | None = None
 
     @property
     def class_names(self) -> tuple[Any, ...]:
@@ -103,7 +110,7 @@ class PreparedTabularClassification:
         seed: int = 42,
         num_workers: int = 0,
     ) -> DataLoaders:
-        """Build train-shuffled and validation-ordered PyTorch DataLoaders."""
+        """Build train-shuffled, validation-ordered, and optional test DataLoaders."""
 
         if batch_size < 1:
             raise ValueError("batch_size must be greater than zero")
@@ -130,6 +137,20 @@ class PreparedTabularClassification:
             num_workers=num_workers,
             drop_last=False,
         )
+        test_loader: DataLoader[tuple[torch.Tensor, torch.Tensor]] | None = None
+        test_indices: tuple[int, ...] = ()
+        if self.test_dataset is not None:
+            if not isinstance(self.split, DatasetPartitions):
+                raise RuntimeError("test data requires a three-way dataset partition")
+            test_loader = DataLoader(
+                self.test_dataset,
+                batch_size=batch_size,
+                shuffle=False,
+                num_workers=num_workers,
+                drop_last=False,
+            )
+            test_indices = self.split.test_indices
+
         return DataLoaders(
             train=train_loader,
             validation=validation_loader,
@@ -137,6 +158,9 @@ class PreparedTabularClassification:
             validation_samples=len(self.validation_dataset),
             train_indices=self.split.train_indices,
             validation_indices=self.split.validation_indices,
+            test=test_loader,
+            test_samples=len(self.test_dataset) if self.test_dataset is not None else 0,
+            test_indices=test_indices,
         )
 
 
@@ -145,6 +169,7 @@ def prepare_tabular_classification(
     *,
     target_column: str,
     validation_fraction: float = 0.2,
+    test_fraction: float | None = None,
     seed: int = 42,
     split_strategy: SplitStrategy = "stratified",
     group_column: str | None = None,
@@ -210,15 +235,30 @@ def prepare_tabular_classification(
     if order is not None and frame[order_column].isna().any():
         raise ValueError("chronological order values must not contain missing values")
 
-    split = split_indices(
-        len(frame),
-        validation_fraction=validation_fraction,
-        strategy=split_strategy,
-        seed=seed,
-        labels=labels if split_strategy == "stratified" else None,
-        groups=groups if split_strategy == "group" else None,
-        order=order if split_strategy == "chronological" else None,
-    )
+    if test_fraction is None:
+        split: DatasetSplit | DatasetPartitions = split_indices(
+            len(frame),
+            validation_fraction=validation_fraction,
+            strategy=split_strategy,
+            seed=seed,
+            labels=labels if split_strategy == "stratified" else None,
+            groups=groups if split_strategy == "group" else None,
+            order=order if split_strategy == "chronological" else None,
+        )
+        test_indices: tuple[int, ...] | None = None
+    else:
+        partitions = split_train_validation_test_indices(
+            len(frame),
+            validation_fraction=validation_fraction,
+            test_fraction=test_fraction,
+            strategy=split_strategy,
+            seed=seed,
+            labels=labels if split_strategy == "stratified" else None,
+            groups=groups if split_strategy == "group" else None,
+            order=order if split_strategy == "chronological" else None,
+        )
+        split = partitions
+        test_indices = partitions.test_indices
 
     feature_frame = frame.loc[:, feature_columns].copy()
     numeric_columns = tuple(
@@ -232,8 +272,13 @@ def prepare_tabular_classification(
 
     training_frame = feature_frame.iloc[list(split.train_indices)].copy()
     validation_frame = feature_frame.iloc[list(split.validation_indices)].copy()
+    test_frame = (
+        feature_frame.iloc[list(test_indices)].copy() if test_indices is not None else None
+    )
     training_frame = _normalize_categorical_columns(training_frame, categorical_columns)
     validation_frame = _normalize_categorical_columns(validation_frame, categorical_columns)
+    if test_frame is not None:
+        test_frame = _normalize_categorical_columns(test_frame, categorical_columns)
 
     if numeric_columns:
         numeric_training = training_frame.loc[:, numeric_columns].to_numpy(
@@ -289,14 +334,22 @@ def prepare_tabular_classification(
         preprocessor.transform(validation_frame),
         dtype=np.float32,
     )
+    test_features_array = (
+        np.asarray(preprocessor.transform(test_frame), dtype=np.float32)
+        if test_frame is not None
+        else None
+    )
     if not np.isfinite(train_features_array).all():
         raise ValueError("preprocessing produced non-finite training features")
     if not np.isfinite(validation_features_array).all():
         raise ValueError("preprocessing produced non-finite validation features")
+    if test_features_array is not None and not np.isfinite(test_features_array).all():
+        raise ValueError("preprocessing produced non-finite test features")
 
     label_encoder = LabelEncoder()
     train_labels = labels[list(split.train_indices)]
     validation_labels = labels[list(split.validation_indices)]
+    test_labels = labels[list(test_indices)] if test_indices is not None else None
     train_targets_array = label_encoder.fit_transform(train_labels)
     if len(label_encoder.classes_) < 2:
         raise ValueError("the training split must contain at least two target classes")
@@ -308,6 +361,16 @@ def prepare_tabular_classification(
             "use a different split strategy or collect more examples"
         ) from error
 
+    test_targets_array: np.ndarray | None = None
+    if test_labels is not None:
+        try:
+            test_targets_array = label_encoder.transform(test_labels)
+        except ValueError as error:
+            raise ValueError(
+                "test split contains a target class absent from the training split; "
+                "use a different split strategy or collect more examples"
+            ) from error
+
     transformed_feature_names = tuple(str(name) for name in preprocessor.get_feature_names_out())
     train_dataset = TensorClassificationDataset(
         torch.from_numpy(np.ascontiguousarray(train_features_array)),
@@ -316,6 +379,15 @@ def prepare_tabular_classification(
     validation_dataset = TensorClassificationDataset(
         torch.from_numpy(np.ascontiguousarray(validation_features_array)),
         torch.from_numpy(validation_targets_array.astype(np.int64, copy=False)),
+    )
+
+    test_dataset = (
+        TensorClassificationDataset(
+            torch.from_numpy(np.ascontiguousarray(test_features_array)),
+            torch.from_numpy(test_targets_array.astype(np.int64, copy=False)),
+        )
+        if test_features_array is not None and test_targets_array is not None
+        else None
     )
 
     return PreparedTabularClassification(
@@ -329,6 +401,7 @@ def prepare_tabular_classification(
         categorical_columns=categorical_columns,
         transformed_feature_names=transformed_feature_names,
         target_column=target_column,
+        test_dataset=test_dataset,
     )
 
 
