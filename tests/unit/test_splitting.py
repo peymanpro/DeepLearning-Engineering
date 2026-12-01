@@ -106,9 +106,7 @@ def test_three_way_stratified_split_is_disjoint_complete_and_balanced() -> None:
     assert set(split.train_indices).isdisjoint(split.test_indices)
     assert set(split.validation_indices).isdisjoint(split.test_indices)
     assert (
-        set(split.train_indices)
-        | set(split.validation_indices)
-        | set(split.test_indices)
+        set(split.train_indices) | set(split.validation_indices) | set(split.test_indices)
     ) == set(range(len(labels)))
     assert np.bincount(train_labels).tolist() == [36, 36, 36]
     assert np.bincount(validation_labels).tolist() == [12, 12, 12]
@@ -196,9 +194,7 @@ def test_chronological_two_way_split_keeps_equal_order_values_together() -> None
 def test_chronological_three_way_split_keeps_equal_order_values_together() -> None:
     from deep_learning_engineering.data import split_train_validation_test_indices
 
-    order = np.array(
-        [3, 0, 2, 1, 0, 2, 1, 3, 0, 2, 1, 3, 2, 1, 3, 0, 2, 3, 1, 0]
-    )
+    order = np.array([3, 0, 2, 1, 0, 2, 1, 3, 0, 2, 1, 3, 2, 1, 3, 0, 2, 3, 1, 0])
     split = split_train_validation_test_indices(
         len(order),
         validation_fraction=0.2,
