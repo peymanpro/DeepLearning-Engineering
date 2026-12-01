@@ -115,10 +115,16 @@ def test_runner_trains_selects_evaluates_and_saves_inference_artifact(tmp_path) 
 
     assert bundle.fingerprint == preprocessing["bundle_sha256"]
     assert torch.allclose(portable_features, sklearn_features, rtol=1e-6, atol=1e-6)
+    with torch.inference_mode():
+        portable_logits = restored(portable_features)
+        sklearn_logits = result.model(sklearn_features)
+    assert torch.allclose(portable_logits, sklearn_logits, rtol=1e-6, atol=1e-6)
     assert torch.equal(
         bundle.encode_targets(make_frame()["target"].iloc[:12]),
         prepared.encode_targets(make_frame()["target"].iloc[:12]),
     )
+    predicted_labels = bundle.decode_predictions(portable_logits.argmax(dim=1).tolist())
+    assert len(predicted_labels) == len(inference_frame)
 
 
 def test_runner_rejects_split_configuration_mismatch_before_training(tmp_path) -> None:
