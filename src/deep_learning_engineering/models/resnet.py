@@ -74,4 +74,4 @@ class ResNet18Classifier(nn.Module):
             raise TypeError("images must use a floating-point dtype")
         if not bool(torch.isfinite(images).all()):
             raise ValueError("images must contain only finite values")
-        return self.backbone(images)
+        return torch.as_tensor(self.backbone(images))
