@@ -16,6 +16,27 @@ The engine provides:
 
 The base loss function must return a scalar mean loss. If a separate training objective is supplied, its scalar loss is reported for training epochs, while validation and scheduler measurements continue to use the base loss. The built-in accuracy field is a classification metric; it is omitted for outputs that do not match the supported classification shape.
 
+## Precision and gradient accumulation
+
+The trainer defaults to full precision (`fp32`). Automatic mixed precision is explicit:
+
+- `bf16` uses autocast on CPU or supported CUDA devices and does not use a gradient scaler.
+- `fp16` is CUDA-only and uses a `torch.amp.GradScaler`; CPU FP16 is rejected rather than silently falling back.
+- `accumulate_grad_batches` delays optimizer updates and normalizes gradients by the actual number of samples in the accumulation window. A final incomplete window is flushed correctly.
+
+```python
+trainer = Trainer(
+    model,
+    optimizer,
+    torch.nn.CrossEntropyLoss(),
+    device="cpu",
+    precision="bf16",
+    accumulate_grad_batches=4,
+)
+```
+
+For CUDA FP16, pass `scaler=trainer.scaler` to both `save_checkpoint` and `load_checkpoint` so loss-scaling state is recovered with the optimizer and model. The project tests CPU BF16 and scaler state serialization; the CUDA FP16 execution path still requires validation on suitable hardware.
+
 ## Training
 
 ```python
@@ -74,6 +95,7 @@ def save_epoch(record):
         scheduler=scheduler,
         metadata={"experiment": "baseline-mlp"},
         data_loader_generator=generator,
+        scaler=trainer.scaler,
     )
 
 
@@ -93,6 +115,7 @@ loaded = load_checkpoint(
     optimizer=trainer.optimizer,
     scheduler=scheduler,
     data_loader_generator=generator,
+    scaler=trainer.scaler,
 )
 next_history = trainer.fit(
     train_loader,
