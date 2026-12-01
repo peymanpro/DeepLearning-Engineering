@@ -33,16 +33,22 @@ ewc = DiagonalEWC.estimate(
 criterion = torch.nn.CrossEntropyLoss()
 
 
-def regularized_loss(logits, targets):
+def training_objective(logits, targets):
     return criterion(logits, targets) + ewc.penalty(model)
 
 
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
-trainer = Trainer(model, optimizer, regularized_loss, device="cpu")
+trainer = Trainer(
+    model,
+    optimizer,
+    criterion,
+    training_loss_fn=training_objective,
+    device="cpu",
+)
 trainer.fit(current_train_loader, current_validation_loader, epochs=5)
 ```
 
-The loss function is callable rather than restricted to an nn.Module, so task-specific regularizers can be composed without embedding optimizer logic in the trainer.
+The trainer uses training_loss_fn only during optimization. Validation and scheduler measurements continue to use the unregularized criterion, so an EWC penalty does not distort the current task's validation metric. This callable boundary also allows other task-specific regularizers without coupling the training engine to a particular algorithm.
 
 ## State persistence
 
