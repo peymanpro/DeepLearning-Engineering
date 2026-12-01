@@ -19,7 +19,7 @@ The repository is being developed across the deep learning lifecycle:
 The current codebase contains a first CPU-oriented engineering slice:
 
 - A local CSV tabular classification pipeline with source SHA-256 fingerprinting, train-only numeric imputation/standardization, categorical imputation/one-hot encoding, and inference-time reuse of fitted preprocessing.
-- Deterministic random, stratified, group-aware, and chronological two-way or three-way row splits with explicit provenance indices.
+- Deterministic random, stratified, group-aware, and chronological two-way or three-way row splits with explicit provenance indices; chronological partitions keep equal timestamps together.
 - Validated tensor classification datasets and deterministic PyTorch train/validation loaders, with an optional final held-out test loader.
 - Train-only fitted tabular preprocessing reused unchanged for validation, test, and inference data.
 - Configurable PyTorch MLP, GRU/LSTM, and Transformer sequence classifiers, including variable-length padding masks.
@@ -66,7 +66,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation
 
 ## Project status
 
-**Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI passes on Python 3.11–3.14 and in the dedicated CPU-PyTorch integration job. The verified run on 2026-12-02 completed all five jobs successfully: 90 tests passed and one CUDA-dependent test was skipped because the runner has no CUDA device. CUDA FP16 execution and GPU-specific behavior still require accelerator validation.
+**Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI passes on Python 3.11–3.14 and in the dedicated CPU-PyTorch integration job. The verified run on 2026-12-02 completed all five jobs successfully: 100 tests passed and one CUDA-dependent test was skipped because the runner has no CUDA device. The run is available at [GitHub Actions](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/46747585690). CUDA FP16 execution and GPU-specific behavior still require accelerator validation.
 
 Not yet implemented: large-scale streaming ingestion and domain-specific leakage checks; a standalone CNN family beyond the TorchVision ResNet-18 adapter; richer experiment configuration and Optuna/Hydra tuning; distributed training; benchmark-backed continual-learning comparisons and advanced replay/EWC consolidation; saliency/Grad-CAM; preprocessing-bundle and sequence/image serving contracts; production authentication/observability; and ONNX export/quantization. CUDA FP16 is implemented but is not exercised by the CPU-only CI job. These remain roadmap work rather than implied functionality.
 
