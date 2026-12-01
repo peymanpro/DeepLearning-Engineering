@@ -59,6 +59,9 @@ class PreparedTabularClassification:
     target_column: str
     source_sha256: str | None = None
     test_dataset: TensorClassificationDataset | None = None
+    split_seed: int = 42
+    validation_fraction: float = 0.2
+    test_fraction: float | None = None
 
     @property
     def class_names(self) -> tuple[Any, ...]:
@@ -400,6 +403,9 @@ def prepare_tabular_classification(
         transformed_feature_names=transformed_feature_names,
         target_column=target_column,
         test_dataset=test_dataset,
+        split_seed=seed,
+        validation_fraction=validation_fraction,
+        test_fraction=test_fraction,
     )
 
 
