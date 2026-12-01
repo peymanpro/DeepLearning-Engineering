@@ -32,7 +32,7 @@ For more deliberate tabular partitioning:
 
 The final test partition must remain outside model fitting, hyperparameter selection, early stopping, and threshold selection. Use validation data for those decisions; evaluate the test loader only after the modelling choices are fixed.
 
-Group and chronological splitting prevent specific forms of leakage, but are not universal leakage detectors. Callers remain responsible for domain-specific boundaries such as patient, customer, device, site, household, or overlapping time windows.
+Group splitting keeps each group in one partition. Chronological splitting keeps equal order values together and maintains temporal order; this can shift partition sizes. These strategies prevent specific forms of leakage, but are not universal leakage detectors. Callers remain responsible for domain-specific boundaries such as patient, customer, device, site, household, or overlapping time windows.
 
 ## Example
 
