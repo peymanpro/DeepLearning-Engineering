@@ -65,7 +65,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation
 
 ## Project status
 
-**Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI is configured with a Python compatibility matrix and a dedicated CPU-PyTorch integration job; the latest pull-request run is the source of truth for current validation status.
+**Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI passes on Python 3.11–3.14 and in the dedicated CPU-PyTorch integration job. The verified run on 2026-12-02 completed all five jobs successfully: 90 tests passed and one CUDA-dependent test was skipped because the runner has no CUDA device. CUDA FP16 execution and GPU-specific behavior still require accelerator validation.
 
 Not yet implemented: large-scale streaming ingestion and domain-specific leakage checks; a standalone CNN family beyond the TorchVision ResNet-18 adapter; richer experiment configuration and Optuna/Hydra tuning; distributed training; benchmark-backed continual-learning comparisons and advanced replay/EWC consolidation; saliency/Grad-CAM; preprocessing-bundle and sequence/image serving contracts; production authentication/observability; and ONNX export/quantization. CUDA FP16 is implemented but is not exercised by the CPU-only CI job. These remain roadmap work rather than implied functionality.
 
