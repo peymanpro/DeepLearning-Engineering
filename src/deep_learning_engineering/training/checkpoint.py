@@ -12,6 +12,7 @@ from typing import Any
 
 import torch
 from torch import nn
+from torch.amp import GradScaler
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler, ReduceLROnPlateau
 
@@ -68,6 +69,7 @@ def save_checkpoint(
     scheduler: LRScheduler | ReduceLROnPlateau | None = None,
     metadata: Mapping[str, Any] | None = None,
     data_loader_generator: torch.Generator | None = None,
+    scaler: GradScaler | None = None,
 ) -> None:
     """Atomically persist model, optimizer, scheduler, and RNG states.
 
@@ -86,6 +88,7 @@ def save_checkpoint(
         "model_state_dict": model.state_dict(),
         "optimizer_state_dict": optimizer.state_dict(),
         "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
+        "scaler_state_dict": scaler.state_dict() if scaler is not None else None,
         "metadata": dict(metadata or {}),
         "python_rng_state": random.getstate(),
         "numpy_rng_state": _capture_numpy_rng_state(),
@@ -118,6 +121,7 @@ def load_checkpoint(
     scheduler: LRScheduler | ReduceLROnPlateau | None = None,
     map_location: str | torch.device = "cpu",
     data_loader_generator: torch.Generator | None = None,
+    scaler: GradScaler | None = None,
     restore_rng_state: bool = True,
 ) -> LoadedCheckpoint:
     """Restore a training checkpoint and return its epoch and metadata.
@@ -132,6 +136,11 @@ def load_checkpoint(
 
     saved_scheduler_state = payload.get("scheduler_state_dict")
     generator_state = payload.get("data_loader_generator_state")
+    saved_scaler_state = payload.get("scaler_state_dict")
+    if scaler is not None and saved_scaler_state is None:
+        raise ValueError("a GradScaler was supplied but the checkpoint has no scaler state")
+    if scaler is None and saved_scaler_state is not None:
+        raise ValueError("checkpoint contains scaler state but no GradScaler was supplied")
     if scheduler is not None and saved_scheduler_state is None:
         raise ValueError("a scheduler was supplied but the checkpoint has no scheduler state")
     if scheduler is None and saved_scheduler_state is not None:
@@ -145,6 +154,10 @@ def load_checkpoint(
         if not isinstance(saved_scheduler_state, dict):
             raise ValueError("checkpoint contains an invalid scheduler state")
         scheduler.load_state_dict(saved_scheduler_state)
+    if scaler is not None:
+        if not isinstance(saved_scaler_state, dict):
+            raise ValueError("checkpoint contains an invalid GradScaler state")
+        scaler.load_state_dict(saved_scaler_state)
     if data_loader_generator is not None:
         if not isinstance(generator_state, torch.Tensor):
             raise ValueError("checkpoint contains an invalid data-loader generator state")
