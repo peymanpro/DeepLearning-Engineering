@@ -72,7 +72,6 @@ def test_split_rejects_misaligned_group_metadata() -> None:
         split_indices(10, strategy="group", groups=[1, 2, 3])
 
 
-
 def test_split_rejects_metadata_for_the_wrong_strategy() -> None:
     with pytest.raises(ValueError, match="groups can only"):
         split_indices(10, strategy="random", groups=np.arange(10))
