@@ -12,8 +12,8 @@ The architecture is incremental: introduce a module or interface when an impleme
 |---|---|---|
 | data | Dataset contracts, validation, splitting, and loading | CPU tensor classification dataset and deterministic DataLoaders |
 | models | Reusable neural network components | Configurable PyTorch MLP classifier |
-| training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, atomic checkpoints |
-| continual_learning | Task streams, replay strategies, and forgetting analysis | Reservoir replay memory and transfer/forgetting metrics |
+| training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, callable losses, atomic checkpoints |
+| continual_learning | Task streams, replay strategies, regularization, and forgetting analysis | Reservoir replay, diagonal empirical-Fisher EWC, and transfer/forgetting metrics |
 | utils | Shared runtime utilities | Python/NumPy/PyTorch seed initialization |
 
 The current table describes code that exists today. CNNs, Transformers, broad data ingestion, experiment tracking, serving, and other planned areas are not yet implemented.
@@ -23,7 +23,7 @@ The current table describes code that exists today. CNNs, Transformers, broad da
 - Data contracts should remain independent of experiment tracking and serving.
 - Models depend on PyTorch and narrowly scoped shared utilities.
 - Training coordinates models, data, optimization, and evaluation through explicit interfaces.
-- Continual-learning algorithms reuse data, model, training, and evaluation contracts without owning those packages.
+- Continual-learning methods reuse data, model, training, and evaluation contracts without owning those packages.
 - Experiments compose the package; they must not become hidden dependencies of the package.
 - Serving consumes model artifacts and inference contracts, not training internals.
 - Optional integrations (tracking, tuning, model hubs, and serving frameworks) sit behind narrow boundaries and are introduced only when required.
