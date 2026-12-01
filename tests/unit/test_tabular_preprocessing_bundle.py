@@ -122,7 +122,7 @@ def test_bundle_rejects_non_finite_statistics_and_invalid_vocabularies() -> None
 def test_bundle_rejects_unseen_target_labels_and_invalid_class_indices() -> None:
     bundle = prepare().to_preprocessing_bundle()
 
-    with pytest.raises(ValueError, match="absent from the training partition"):
+    with pytest.raises(ValueError, match="not present in the training partition"):
         bundle.encode_targets(["not-a-training-class"])
 
     with pytest.raises(ValueError, match="out of range"):
