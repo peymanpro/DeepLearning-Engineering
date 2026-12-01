@@ -33,7 +33,8 @@ def test_preprocessing_is_fitted_only_on_training_rows() -> None:
     scaler = prepared.preprocessor.named_transformers_["numeric"].named_steps["scaler"]
     expected_train_mean = frame.iloc[list(prepared.split.train_indices)]["signal"].mean()
 
-    assert scaler.mean_[0] == pytest.approx(expected_train_mean)
+    signal_index = prepared.numeric_columns.index("signal")
+    assert scaler.mean_[signal_index] == pytest.approx(expected_train_mean)
     assert "record_id" in prepared.feature_columns
     assert len(prepared.class_names) == 2
     assert prepared.train_dataset.features.dtype == torch.float32
@@ -121,7 +122,7 @@ def test_csv_loader_records_source_fingerprint(tmp_path) -> None:
 
 def test_tabular_preparation_rejects_unknown_validation_labels() -> None:
     frame = make_frame(12)
-    frame["target"] = ["known"] * 10 + ["unseen", "unseen"]
+    frame["target"] = ["known-a"] * 4 + ["known-b"] * 5 + ["unseen"] * 3
     frame["event_time"] = np.arange(len(frame))
     with pytest.raises(ValueError, match="absent from the training split"):
         prepare_tabular_classification(
