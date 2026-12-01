@@ -44,16 +44,24 @@ def _build_optimizer(model: nn.Module, config: ExperimentConfig) -> Optimizer:
     if not parameters:
         raise ValueError("model has no trainable parameters")
 
-    common = {
-        "params": parameters,
-        "lr": config.learning_rate,
-        "weight_decay": config.weight_decay,
-    }
     if config.optimizer == "adam":
-        return torch.optim.Adam(**common)
+        return torch.optim.Adam(
+            parameters,
+            lr=config.learning_rate,
+            weight_decay=config.weight_decay,
+        )
     if config.optimizer == "adamw":
-        return torch.optim.AdamW(**common)
-    return torch.optim.SGD(**common, momentum=config.momentum)
+        return torch.optim.AdamW(
+            parameters,
+            lr=config.learning_rate,
+            weight_decay=config.weight_decay,
+        )
+    return torch.optim.SGD(
+        parameters,
+        lr=config.learning_rate,
+        weight_decay=config.weight_decay,
+        momentum=config.momentum,
+    )
 
 
 def _metric_payload(metrics: EpochMetrics) -> dict[str, float | int | None]:
@@ -119,6 +127,10 @@ def run_tabular_classification_experiment(
         grad_clip_norm=config.grad_clip_norm,
         accumulate_grad_batches=config.accumulate_grad_batches,
     )
+    test_indices = getattr(prepared.split, "test_indices", None)
+    if test_indices is None:
+        raise ValueError("the prepared dataset split does not contain test indices")
+
     metadata = capture_experiment_metadata(
         seed=config.seed,
         device=config.device,
@@ -126,7 +138,7 @@ def run_tabular_classification_experiment(
         split_strategy=prepared.split.strategy,
         train_indices=prepared.split.train_indices,
         validation_indices=prepared.split.validation_indices,
-        test_indices=prepared.split.test_indices,
+        test_indices=test_indices,
         split_seed=prepared.split_seed,
         config=config.to_dict(),
         code_revision=code_revision,
@@ -137,7 +149,7 @@ def run_tabular_classification_experiment(
         "feature_columns": list(prepared.feature_columns),
         "transformed_feature_count": len(prepared.transformed_feature_names),
         "target_column": prepared.target_column,
-        "class_names": list(prepared.class_names),
+        "class_count": len(prepared.class_names),
     }
 
     def execute(active_run: MLflowRun | None) -> ExperimentResult:
