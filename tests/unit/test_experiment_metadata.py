@@ -61,3 +61,14 @@ def test_metadata_rejects_invalid_seeds_splits_and_configuration() -> None:
         capture_experiment_metadata(seed=1, train_indices=[1])
     with pytest.raises(ValueError, match="JSON-compatible"):
         capture_experiment_metadata(seed=1, config={"not-json": object()})
+
+
+def test_metadata_accepts_numpy_integer_split_indices() -> None:
+    np = pytest.importorskip("numpy")
+    metadata = capture_experiment_metadata(
+        seed=7,
+        train_indices=np.array([0, 1, 2], dtype=np.int64),
+        validation_indices=np.array([3], dtype=np.int64),
+    )
+
+    assert metadata["dataset"]["split"]["train_samples"] == 3
