@@ -144,12 +144,9 @@ def test_three_way_preparation_keeps_test_holdout_and_fits_preprocessor_on_train
         seed=29,
     )
     assert prepared.test_dataset is not None
-    assert (
-        len(prepared.train_dataset)
-        + len(prepared.validation_dataset)
-        + len(prepared.test_dataset)
-        == len(frame)
-    )
+    assert len(prepared.train_dataset) + len(prepared.validation_dataset) + len(
+        prepared.test_dataset
+    ) == len(frame)
     assert len(prepared.split.train_indices) == 72
     assert len(prepared.split.validation_indices) == 24
     assert len(prepared.split.test_indices) == 24
