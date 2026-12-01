@@ -136,3 +136,82 @@ def test_mlflow_tracker_rejects_empty_experiment_name(fake_mlflow) -> None:
 
     with pytest.raises(ValueError, match="experiment_name"):
         MLflowTracker(experiment_name=" ")
+
+
+def test_experiment_runner_logs_configuration_metrics_and_model_artifact(
+    fake_mlflow,
+    tmp_path,
+) -> None:
+    numpy = pytest.importorskip("numpy")
+    pandas = pytest.importorskip("pandas")
+    pytest.importorskip("sklearn")
+
+    from deep_learning_engineering.data import prepare_tabular_classification
+    from deep_learning_engineering.experiments import (
+        ExperimentConfig,
+        MLflowTracker,
+        run_tabular_classification_experiment,
+    )
+    from deep_learning_engineering.models import MLPClassifier
+
+    config = ExperimentConfig(
+        name="tracked-integration-run",
+        architecture="mlp-classifier",
+        model_config={"input_dim": 3, "hidden_dims": [8], "num_classes": 2},
+        epochs=3,
+        batch_size=16,
+        learning_rate=0.01,
+        seed=7,
+        split_seed=7,
+        validation_fraction=0.15,
+        test_fraction=0.15,
+    )
+    signal = numpy.linspace(-2.0, 2.0, 120, dtype=numpy.float32)
+    frame = pandas.DataFrame(
+        {
+            "signal": signal,
+            "signal_abs": numpy.abs(signal),
+            "segment": numpy.where(numpy.arange(120) % 2 == 0, "A", "B"),
+            "target": numpy.where(signal > 0.0, "positive", "negative"),
+        }
+    )
+    prepared = prepare_tabular_classification(
+        frame,
+        target_column="target",
+        validation_fraction=config.validation_fraction,
+        test_fraction=config.test_fraction,
+        split_strategy=config.split_strategy,
+        seed=config.split_seed,
+    )
+    tracker = MLflowTracker(experiment_name="runner-tests")
+    artifact_path = tmp_path / "tracked-model.pt"
+
+    result = run_tabular_classification_experiment(
+        prepared,
+        config,
+        model_factory=lambda values: MLPClassifier(
+            input_dim=int(values["input_dim"]),
+            hidden_dims=tuple(values["hidden_dims"]),
+            num_classes=int(values["num_classes"]),
+        ),
+        artifact_path=artifact_path,
+        tracker=tracker,
+    )
+
+    assert result.artifact_path == artifact_path
+    assert artifact_path.is_file()
+    assert fake_mlflow.started[0]["run_name"] == config.name
+    assert fake_mlflow.ended == ["FINISHED"]
+    logged_artifacts = {artifact_file for _, artifact_file in fake_mlflow.dicts}
+    assert {
+        "experiment-config.json",
+        "runtime-metadata.json",
+        "final-summary.json",
+    }.issubset(logged_artifacts)
+    logged_metric_names = {
+        name for metrics, _ in fake_mlflow.metrics for name in metrics
+    }
+    assert "train/loss" in logged_metric_names
+    assert "validation/loss" in logged_metric_names
+    assert "test/loss" in logged_metric_names
+    assert fake_mlflow.artifacts[-1][1] == "model"
