@@ -6,10 +6,11 @@ import json
 import math
 import os
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from pathlib import Path
 from types import MappingProxyType
-from typing import Any, ClassVar, Literal, Mapping
+from typing import Any, ClassVar, Literal
 
 OptimizerName = Literal["adam", "adamw", "sgd"]
 SplitStrategy = Literal["random", "stratified", "group", "chronological"]
@@ -129,14 +130,13 @@ class ExperimentConfig:
             raise ValueError("test_fraction must be between zero and one")
         if self.validation_fraction + self.test_fraction >= 1.0:
             raise ValueError("validation_fraction + test_fraction must be less than one")
-        if self.grad_clip_norm is not None:
-            if (
-                isinstance(self.grad_clip_norm, bool)
-                or not isinstance(self.grad_clip_norm, (int, float))
-                or not math.isfinite(self.grad_clip_norm)
-                or self.grad_clip_norm <= 0.0
-            ):
-                raise ValueError("grad_clip_norm must be finite and greater than zero")
+        if self.grad_clip_norm is not None and (
+            isinstance(self.grad_clip_norm, bool)
+            or not isinstance(self.grad_clip_norm, (int, float))
+            or not math.isfinite(self.grad_clip_norm)
+            or self.grad_clip_norm <= 0.0
+        ):
+            raise ValueError("grad_clip_norm must be finite and greater than zero")
         if not isinstance(self.deterministic_algorithms, bool):
             raise ValueError("deterministic_algorithms must be a boolean")
 
