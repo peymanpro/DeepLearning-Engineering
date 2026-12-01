@@ -2,7 +2,7 @@
 
 ## Scope
 
-The package provides two data paths: a validated in-memory tensor classification dataset and an optional CSV-to-tensor tabular classification pipeline. The tabular path supports random, stratified, group-aware, and chronological partitions. Preprocessing is fitted on training rows only. See [the tabular pipeline guide](tabular-pipeline.md) for its API and boundaries.
+The package provides two data paths: a validated in-memory tensor classification dataset and an optional CSV-to-tensor tabular classification pipeline. The tabular path supports random, stratified, group-aware, and chronological partitions. Preprocessing is fitted on training rows only. See [the tabular pipeline guide](tabular-pipeline.md) for its API and boundaries, including the safe JSON preprocessing bundle used for portable inference.
 
 This is not a general-purpose distributed/streaming ingestion system. The current dense one-hot path is intended for small-to-medium tabular data, not very high-cardinality sparse features.
 
