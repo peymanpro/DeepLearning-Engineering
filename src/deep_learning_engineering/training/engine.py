@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass
-from typing import TypeAlias
+from typing import Literal, TypeAlias
 
 import torch
 from torch import Tensor, nn
+from torch.amp import GradScaler
 from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler, ReduceLROnPlateau
 from torch.utils.data import DataLoader
 
 Batch: TypeAlias = tuple[Tensor, Tensor]
+Precision: TypeAlias = Literal["fp32", "fp16", "bf16"]
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +51,8 @@ class Trainer:
         training_loss_fn: Callable[[Tensor, Tensor], Tensor] | None = None,
         device: str | torch.device = "cpu",
         grad_clip_norm: float | None = None,
+        precision: Precision = "fp32",
+        scaler: GradScaler | None = None,
     ) -> None:
         self.device = torch.device(device)
         if self.device.type == "cuda" and not torch.cuda.is_available():
@@ -55,14 +61,32 @@ class Trainer:
             mps_backend = getattr(torch.backends, "mps", None)
             if mps_backend is None or not mps_backend.is_available():
                 raise RuntimeError("MPS was requested but is not available")
-        if grad_clip_norm is not None and grad_clip_norm <= 0.0:
-            raise ValueError("grad_clip_norm must be greater than zero")
+        if grad_clip_norm is not None and (
+            not math.isfinite(grad_clip_norm) or grad_clip_norm <= 0.0
+        ):
+            raise ValueError("grad_clip_norm must be finite and greater than zero")
+        if precision not in ("fp32", "fp16", "bf16"):
+            raise ValueError("precision must be one of: fp32, fp16, bf16")
+        if precision == "fp16" and self.device.type != "cuda":
+            raise ValueError("fp16 automatic mixed precision currently requires a CUDA device")
+        if precision == "bf16" and self.device.type not in ("cpu", "cuda"):
+            raise ValueError("bf16 automatic mixed precision supports CPU or CUDA devices")
+        if precision == "bf16" and self.device.type == "cuda" and not torch.cuda.is_bf16_supported():
+            raise RuntimeError("the selected CUDA device does not support bfloat16")
+        if scaler is not None and precision != "fp16":
+            raise ValueError("a GradScaler can only be supplied with fp16 precision")
 
         self.model = model.to(self.device)
         self.optimizer = optimizer
         self.loss_fn = loss_fn
         self.training_loss_fn = training_loss_fn
         self.grad_clip_norm = grad_clip_norm
+        self.precision = precision
+        self.scaler = scaler or (GradScaler("cuda") if precision == "fp16" else None)
+        self._autocast_dtype = (
+            torch.float16 if precision == "fp16" else torch.bfloat16
+        )
+        self._autocast_enabled = precision != "fp32"
 
     def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
         self.model.train(training)
@@ -85,39 +109,56 @@ class Trainer:
 
                 if training:
                     self.optimizer.zero_grad(set_to_none=True)
-                logits = self.model(features)
-                if not bool(torch.isfinite(logits).all()):
-                    raise FloatingPointError(
-                        "non-finite model output encountered; optimizer step aborted"
+                autocast_context = (
+                    torch.autocast(
+                        device_type=self.device.type,
+                        dtype=self._autocast_dtype,
                     )
-                loss_function = (
-                    self.training_loss_fn
-                    if training and self.training_loss_fn is not None
-                    else self.loss_fn
+                    if self._autocast_enabled
+                    else nullcontext()
                 )
-                loss = loss_function(logits, targets)
+                with autocast_context:
+                    logits = self.model(features)
+                    if not bool(torch.isfinite(logits).all()):
+                        raise FloatingPointError(
+                            "non-finite model output encountered; optimizer step aborted"
+                        )
+                    loss_function = (
+                        self.training_loss_fn
+                        if training and self.training_loss_fn is not None
+                        else self.loss_fn
+                    )
+                    loss = loss_function(logits, targets)
                 if loss.ndim != 0:
                     raise ValueError("loss_fn must return a scalar mean loss")
                 if not bool(torch.isfinite(loss)):
                     raise FloatingPointError("non-finite loss encountered; optimizer step aborted")
 
                 if training:
-                    loss.backward()  # type: ignore[no-untyped-call]
-                    for parameter in self.model.parameters():
-                        if parameter.grad is not None and not bool(
-                            torch.isfinite(parameter.grad).all()
-                        ):
-                            self.optimizer.zero_grad(set_to_none=True)
-                            raise FloatingPointError(
-                                "non-finite gradient encountered; optimizer step aborted"
-                            )
+                    if self.scaler is not None:
+                        self.scaler.scale(loss).backward()
+                        self.scaler.unscale_(self.optimizer)
+                    else:
+                        loss.backward()  # type: ignore[no-untyped-call]
+                        for parameter in self.model.parameters():
+                            if parameter.grad is not None and not bool(
+                                torch.isfinite(parameter.grad).all()
+                            ):
+                                self.optimizer.zero_grad(set_to_none=True)
+                                raise FloatingPointError(
+                                    "non-finite gradient encountered; optimizer step aborted"
+                                )
                     if self.grad_clip_norm is not None:
                         torch.nn.utils.clip_grad_norm_(
                             self.model.parameters(),
                             self.grad_clip_norm,
-                            error_if_nonfinite=True,
+                            error_if_nonfinite=self.scaler is None,
                         )
-                    self.optimizer.step()
+                    if self.scaler is not None:
+                        self.scaler.step(self.optimizer)
+                        self.scaler.update()
+                    else:
+                        self.optimizer.step()
 
                 total_loss += float(loss.detach().item()) * batch_size
                 total_samples += batch_size
