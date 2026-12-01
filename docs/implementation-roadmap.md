@@ -55,7 +55,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [ ] Add domain-specific leakage checks, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.
-- [ ] Add CNN baselines beyond pretrained TorchVision architecture adapters, additional residual variants, and Transformer architectures.
+- [x] Add a PyTorch Transformer-encoder sequence classifier with positional embeddings and padding masks.
+- [ ] Add CNN baselines beyond pretrained TorchVision architecture adapters, additional residual variants, and deeper Transformer studies.
 - [ ] Benchmark only under documented, comparable conditions.
 
 ## Milestone 5 — Advanced training and optimization
