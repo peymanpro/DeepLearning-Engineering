@@ -272,9 +272,7 @@ def prepare_tabular_classification(
 
     training_frame = feature_frame.iloc[list(split.train_indices)].copy()
     validation_frame = feature_frame.iloc[list(split.validation_indices)].copy()
-    test_frame = (
-        feature_frame.iloc[list(test_indices)].copy() if test_indices is not None else None
-    )
+    test_frame = feature_frame.iloc[list(test_indices)].copy() if test_indices is not None else None
     training_frame = _normalize_categorical_columns(training_frame, categorical_columns)
     validation_frame = _normalize_categorical_columns(validation_frame, categorical_columns)
     if test_frame is not None:
