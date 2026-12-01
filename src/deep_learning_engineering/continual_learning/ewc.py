@@ -113,7 +113,9 @@ class DiagonalEWC:
             with torch.enable_grad():
                 for features, targets in data_loader:
                     if features.shape[0] != targets.shape[0]:
-                        raise ValueError("features and targets must contain the same number of samples")
+                        raise ValueError(
+                            "features and targets must contain the same number of samples"
+                        )
                     for index in range(features.shape[0]):
                         if max_samples is not None and sample_count >= max_samples:
                             break
