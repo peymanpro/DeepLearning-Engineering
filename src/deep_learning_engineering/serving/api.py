@@ -5,7 +5,9 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import torch
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 from torch import nn
 
@@ -74,6 +76,20 @@ def create_classification_app(
         version="1.0.0",
         description="Versioned tensor-classification inference endpoint.",
     )
+
+    @application.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        request: Request,
+        error: RequestValidationError,
+    ) -> JSONResponse:
+        """Return JSON-safe validation details without echoing raw input values."""
+
+        del request
+        safe_errors = [
+            {key: value for key, value in item.items() if key not in {"input", "ctx"}}
+            for item in error.errors()
+        ]
+        return JSONResponse(status_code=422, content={"detail": safe_errors})
 
     @application.get("/health", response_model=HealthResponse)
     def health() -> HealthResponse:
