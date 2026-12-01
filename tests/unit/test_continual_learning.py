@@ -105,10 +105,57 @@ def test_ewc_state_round_trip_preserves_penalty() -> None:
     loader = DataLoader(TensorDataset(features, targets), batch_size=5)
     model = torch.nn.Linear(2, 2)
     ewc = DiagonalEWC.estimate(model, loader, torch.nn.CrossEntropyLoss())
-    restored = DiagonalEWC.from_state_dict(ewc.state_dict())
+    from deep_learning_engineering.training import load_checkpoint, save_checkpoint
+
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+    checkpoint_path = "ewc-state-test.pt"
+    save_checkpoint(
+        checkpoint_path,
+        model=model,
+        optimizer=optimizer,
+        epoch=1,
+        metadata={"ewc": ewc.state_dict()},
+    )
+    restored_model = torch.nn.Linear(2, 2)
+    restored_optimizer = torch.optim.SGD(restored_model.parameters(), lr=0.01)
+    loaded = load_checkpoint(
+        checkpoint_path,
+        model=restored_model,
+        optimizer=restored_optimizer,
+    )
+    restored = DiagonalEWC.from_state_dict(loaded.metadata["ewc"])
 
     assert restored.strength == ewc.strength
-    assert restored.penalty(model).item() == pytest.approx(ewc.penalty(model).item())
+    assert restored.penalty(restored_model).item() == pytest.approx(
+        ewc.penalty(model).item()
+    )
+
+
+def test_ewc_loss_composes_with_trainer_callable() -> None:
+    from torch.utils.data import DataLoader, TensorDataset
+
+    from deep_learning_engineering.training import Trainer
+
+    features = torch.randn(32, 2)
+    targets = (features[:, 0] > 0).long()
+    loader = DataLoader(TensorDataset(features, targets), batch_size=8)
+    model = torch.nn.Linear(2, 2)
+    ewc = DiagonalEWC.estimate(
+        model,
+        loader,
+        torch.nn.CrossEntropyLoss(),
+        max_samples=8,
+    )
+    criterion = torch.nn.CrossEntropyLoss()
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
+    trainer = Trainer(
+        model,
+        optimizer,
+        lambda logits, labels: criterion(logits, labels) + ewc.penalty(model),
+    )
+    metrics = trainer.train_epoch(loader)
+    assert metrics.samples == 32
+    assert metrics.loss > 0.0
 
 
 def test_ewc_rejects_empty_data_loader() -> None:
