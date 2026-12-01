@@ -35,8 +35,8 @@ class TensorClassificationDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
         if bool((targets < 0).any()):
             raise ValueError("classification targets must be non-negative")
 
-        self.features = features.contiguous()
-        self.targets = targets.contiguous()
+        self.features = features.detach().contiguous()
+        self.targets = targets.detach().contiguous()
 
     def __len__(self) -> int:
         return self.features.shape[0]
