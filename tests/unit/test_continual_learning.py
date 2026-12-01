@@ -146,14 +146,11 @@ def test_ewc_loss_composes_with_trainer_callable() -> None:
     )
     criterion = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
-    def training_objective(logits, labels):
-        return criterion(logits, labels) + ewc.penalty(model)
-
     trainer = Trainer(
         model,
         optimizer,
         criterion,
-        training_loss_fn=training_objective,
+        training_loss_fn=lambda logits, labels: criterion(logits, labels) + ewc.penalty(model),
     )
     metrics = trainer.train_epoch(loader)
     validation_metrics = trainer.evaluate(loader)
