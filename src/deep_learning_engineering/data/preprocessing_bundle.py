@@ -430,29 +430,41 @@ class TabularPreprocessingBundle:
 
         row_count = len(frame)
         blocks: list[np.ndarray] = []
-        for feature in self.numeric_features:
+        for numeric_feature in self.numeric_features:
             try:
-                values = frame[feature.column].to_numpy(dtype=np.float64, na_value=np.nan)
+                values = frame[numeric_feature.column].to_numpy(
+                    dtype=np.float64,
+                    na_value=np.nan,
+                )
             except (TypeError, ValueError) as error:
                 raise ValueError(
-                    f"numeric feature {feature.column!r} contains non-numeric values"
+                    f"numeric feature {numeric_feature.column!r} contains non-numeric values"
                 ) from error
             if np.isinf(values).any():
                 raise ValueError(
-                    f"numeric feature {feature.column!r} contains positive or negative infinity"
+                    f"numeric feature {numeric_feature.column!r} contains positive or negative infinity"
                 )
-            imputed = np.where(np.isnan(values), feature.impute_value, values)
-            scaled = (imputed - feature.mean) / feature.scale
+            imputed = np.where(np.isnan(values), numeric_feature.impute_value, values)
+            scaled = (imputed - numeric_feature.mean) / numeric_feature.scale
             blocks.append(scaled.reshape(row_count, 1))
 
-        for feature in self.categorical_features:
-            normalized = frame[feature.column].astype("string").astype(object).to_numpy()
+        for categorical_feature in self.categorical_features:
+            normalized = (
+                frame[categorical_feature.column].astype("string").astype(object).to_numpy()
+            )
             category_indices = {
-                category: index for index, category in enumerate(feature.categories)
+                category: index for index, category in enumerate(categorical_feature.categories)
             }
-            encoded = np.zeros((row_count, len(feature.categories)), dtype=np.float32)
+            encoded = np.zeros(
+                (row_count, len(categorical_feature.categories)),
+                dtype=np.float32,
+            )
             for row_index, raw_value in enumerate(normalized):
-                category = feature.impute_value if pd.isna(raw_value) else str(raw_value)
+                category = (
+                    categorical_feature.impute_value
+                    if pd.isna(raw_value)
+                    else str(raw_value)
+                )
                 category_index = category_indices.get(category)
                 if category_index is not None:
                     encoded[row_index, category_index] = 1.0
