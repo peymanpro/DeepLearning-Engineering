@@ -103,7 +103,10 @@ def run_task_sequence(
     for task in tasks:
         callback: Callable[[EpochRecord], None] | None = None
         if on_epoch_end is not None:
-            callback = lambda record, task_id=task.task_id: on_epoch_end(task_id, record)
+            def notify_epoch(record: EpochRecord, task_id: str = task.task_id) -> None:
+                on_epoch_end(task_id, record)
+
+            callback = notify_epoch
 
         task_history = trainer.fit(
             task.train_loader,
