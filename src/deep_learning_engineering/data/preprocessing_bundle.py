@@ -2,20 +2,19 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import tempfile
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, ClassVar
 
 import numpy as np
 import pandas as pd
 import torch
-
 
 JSONScalar = str | int | float | bool
 
@@ -165,9 +164,7 @@ class TabularPreprocessingBundle:
             raise ValueError("target_column must not be empty")
         if any(not isinstance(item, NumericFeatureState) for item in numeric_features):
             raise ValueError("numeric_features must contain NumericFeatureState values")
-        if any(
-            not isinstance(item, CategoricalFeatureState) for item in categorical_features
-        ):
+        if any(not isinstance(item, CategoricalFeatureState) for item in categorical_features):
             raise ValueError("categorical_features must contain CategoricalFeatureState values")
         if any(not isinstance(name, str) or not name for name in transformed_names):
             raise ValueError("transformed_feature_names must contain non-empty strings")
@@ -210,9 +207,8 @@ class TabularPreprocessingBundle:
         if self.source_sha256 is not None:
             if not isinstance(self.source_sha256, str):
                 raise ValueError("source_sha256 must be a lowercase SHA-256 hexadecimal digest")
-            if (
-                len(self.source_sha256) != 64
-                or any(character not in "0123456789abcdef" for character in self.source_sha256)
+            if len(self.source_sha256) != 64 or any(
+                character not in "0123456789abcdef" for character in self.source_sha256
             ):
                 raise ValueError("source_sha256 must be a lowercase SHA-256 hexadecimal digest")
 
@@ -253,9 +249,7 @@ class TabularPreprocessingBundle:
             "schema_version": self.SCHEMA_VERSION,
             "feature_columns": list(self.feature_columns),
             "numeric_features": [feature.to_dict() for feature in self.numeric_features],
-            "categorical_features": [
-                feature.to_dict() for feature in self.categorical_features
-            ],
+            "categorical_features": [feature.to_dict() for feature in self.categorical_features],
             "transformed_feature_names": list(self.transformed_feature_names),
             "target_column": self.target_column,
             "class_labels": list(self.class_labels),
@@ -479,9 +473,7 @@ class TabularPreprocessingBundle:
         values = np.asarray(labels, dtype=object)
         if values.ndim != 1:
             raise ValueError("labels must be one-dimensional")
-        class_indices = {
-            _scalar_key(label): index for index, label in enumerate(self.class_labels)
-        }
+        class_indices = {_scalar_key(label): index for index, label in enumerate(self.class_labels)}
         encoded: list[int] = []
         for value in values:
             if pd.isna(value):
