@@ -25,6 +25,26 @@ logits = model(batch_sequences, lengths=batch_lengths)
 
 Lengths must be integer values between one and the padded sequence length. The classifier concatenates final forward and backward hidden states when bidirectional. It does not infer sequence masks or perform token-level output; use a different architecture when those requirements apply.
 
+## Transformer sequence classifier
+
+TransformerSequenceClassifier wraps PyTorch's TransformerEncoder with a trainable position embedding, a key-padding mask for padded batches, and masked mean pooling over valid output positions. It is a bidirectional sequence classifier (not an autoregressive decoder); it does not apply a causal mask.
+
+```python
+from deep_learning_engineering.models import TransformerSequenceClassifier
+
+model = TransformerSequenceClassifier(
+    input_size=24,
+    model_dim=128,
+    num_heads=4,
+    num_layers=3,
+    num_classes=5,
+    dropout=0.1,
+)
+logits = model(batch_sequences, lengths=batch_lengths)
+```
+
+The model dimension must be divisible by the number of attention heads. Sequence length is bounded by the configured position-embedding capacity. For padded batches, pass integer lengths; without lengths, all time positions are treated as valid.
+
 ## ResNet-18 image classifier
 
 ResNet18Classifier delegates the backbone architecture to TorchVision. The optional vision extra supplies TorchVision; install a platform-matched build with PyTorch. The CPU CI job installs both from the official CPU wheel index.
