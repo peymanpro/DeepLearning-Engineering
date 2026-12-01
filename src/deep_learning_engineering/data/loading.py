@@ -1,4 +1,4 @@
-"""Deterministic train/validation splitting and DataLoader construction."""
+"""Deterministic dataset partition and DataLoader construction."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader, Dataset, random_split
 
 @dataclass(frozen=True, slots=True)
 class DataLoaders:
-    """Train and validation loaders plus their sample counts and source indices."""
+    """Train/validation loaders and an optional final test loader with provenance indices."""
 
     train: DataLoader[tuple[torch.Tensor, torch.Tensor]]
     validation: DataLoader[tuple[torch.Tensor, torch.Tensor]]
