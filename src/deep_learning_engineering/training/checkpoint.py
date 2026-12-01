@@ -142,6 +142,8 @@ def load_checkpoint(
     model.load_state_dict(payload["model_state_dict"])
     optimizer.load_state_dict(payload["optimizer_state_dict"])
     if scheduler is not None:
+        if not isinstance(saved_scheduler_state, dict):
+            raise ValueError("checkpoint contains an invalid scheduler state")
         scheduler.load_state_dict(saved_scheduler_state)
     if data_loader_generator is not None:
         if not isinstance(generator_state, torch.Tensor):
