@@ -442,7 +442,7 @@ class TabularPreprocessingBundle:
                 ) from error
             if np.isinf(values).any():
                 raise ValueError(
-                    f"numeric feature {numeric_feature.column!r} contains positive or negative infinity"
+                    f"numeric feature {numeric_feature.column!r} contains infinite values"
                 )
             imputed = np.where(np.isnan(values), numeric_feature.impute_value, values)
             scaled = (imputed - numeric_feature.mean) / numeric_feature.scale
