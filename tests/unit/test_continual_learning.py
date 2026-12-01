@@ -146,14 +146,21 @@ def test_ewc_loss_composes_with_trainer_callable() -> None:
     )
     criterion = torch.nn.CrossEntropyLoss()
     optimizer = torch.optim.SGD(model.parameters(), lr=0.05)
+    training_objective = lambda logits, labels: criterion(logits, labels) + ewc.penalty(model)
     trainer = Trainer(
         model,
         optimizer,
-        lambda logits, labels: criterion(logits, labels) + ewc.penalty(model),
+        criterion,
+        training_loss_fn=training_objective,
     )
     metrics = trainer.train_epoch(loader)
+    validation_metrics = trainer.evaluate(loader)
+
     assert metrics.samples == 32
     assert metrics.loss > 0.0
+    with torch.inference_mode():
+        expected_validation_loss = criterion(model(features), targets).item()
+    assert validation_metrics.loss == pytest.approx(expected_validation_loss)
 
 
 def test_ewc_rejects_empty_data_loader() -> None:
