@@ -26,6 +26,39 @@ class LoadedCheckpoint:
     metadata: dict[str, Any]
 
 
+def _capture_numpy_rng_state() -> dict[str, Any] | None:
+    try:
+        import numpy as np
+    except ImportError:
+        return None
+    algorithm, keys, position, has_gaussian, cached_gaussian = np.random.get_state()
+    return {
+        "algorithm": algorithm,
+        "keys": keys.tolist(),
+        "position": position,
+        "has_gaussian": has_gaussian,
+        "cached_gaussian": cached_gaussian,
+    }
+
+
+def _restore_numpy_rng_state(state: dict[str, Any] | None) -> None:
+    if state is None:
+        return
+    try:
+        import numpy as np
+    except ImportError:
+        return
+    np.random.set_state(
+        (
+            state["algorithm"],
+            np.asarray(state["keys"], dtype=np.uint32),
+            state["position"],
+            state["has_gaussian"],
+            state["cached_gaussian"],
+        )
+    )
+
+
 def save_checkpoint(
     path: str | Path,
     *,
@@ -55,6 +88,7 @@ def save_checkpoint(
         "scheduler_state_dict": scheduler.state_dict() if scheduler is not None else None,
         "metadata": dict(metadata or {}),
         "python_rng_state": random.getstate(),
+        "numpy_rng_state": _capture_numpy_rng_state(),
         "torch_rng_state": torch.random.get_rng_state(),
         "cuda_rng_state_all": torch.cuda.get_rng_state_all() if torch.cuda.is_available() else [],
         "data_loader_generator_state": (
@@ -114,6 +148,7 @@ def load_checkpoint(
 
     if restore_rng_state:
         random.setstate(payload["python_rng_state"])
+        _restore_numpy_rng_state(payload.get("numpy_rng_state"))
         torch.random.set_rng_state(payload["torch_rng_state"].cpu())
         cuda_states = payload.get("cuda_rng_state_all", [])
         if cuda_states and torch.cuda.is_available():
