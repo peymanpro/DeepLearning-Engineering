@@ -48,6 +48,9 @@ metrics = [
 vision = [
   "torchvision>=0.22",
 ]
+tracking = [
+  "mlflow>=3.0",
+]
 dev = [
   "build>=1.2",
   "mypy>=1.15",
