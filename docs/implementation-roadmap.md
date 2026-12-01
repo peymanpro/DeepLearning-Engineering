@@ -81,8 +81,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 ## Milestone 7 — Interpretability, deployment, and optimization
 
 - [ ] Add model diagnostics and selected interpretability methods (e.g. saliency and Grad-CAM).
-- [ ] Define model artifact and inference contracts.
-- [ ] Add batch inference and a minimal serving adapter.
+- [x] Define a versioned model artifact with architecture identifier, JSON configuration/provenance, state-dict weights, and restricted loading.
+- [ ] Add batch inference and a minimal serving adapter around versioned model artifacts.
 - [ ] Evaluate serialization and optional ONNX export.
 - [ ] Add quantization and monitoring only with concrete requirements and tests.
 
