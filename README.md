@@ -4,7 +4,7 @@ A research-informed engineering codebase for building reliable deep learning sys
 
 ## Scope
 
-The repository will evolve across the deep learning lifecycle:
+The repository is being developed across the deep learning lifecycle:
 
 - Data contracts, validation, preprocessing, and efficient loading.
 - Model components and architectures built on PyTorch.
@@ -14,6 +14,19 @@ The repository will evolve across the deep learning lifecycle:
 - Model artifacts, inference, and deployment adapters.
 - Mathematical reference implementations only where they provide measurable explanatory, diagnostic, or research value.
 
+## Implemented capabilities
+
+The current codebase contains a first CPU-tested engineering slice:
+
+- Validated tensor classification datasets and deterministic train/validation loaders.
+- A configurable PyTorch MLP classifier.
+- A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, and epoch callbacks.
+- Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
+- A CPU regression test proving that checkpoint recovery can continue with the same model parameters as an uninterrupted run in the same environment.
+- Continual-learning metrics (backward transfer, forward transfer, and average forgetting) plus bounded reservoir replay memory.
+
+These capabilities are intentionally narrow. The current data helper is for in-memory IID map-style classification data; it is not a general ingestion, stratification, group-splitting, or time-series pipeline.
+
 ## Engineering principles
 
 - Use established libraries for standard tensor, autograd, model, and optimization functionality.
@@ -21,41 +34,40 @@ The repository will evolve across the deep learning lifecycle:
 - Keep reusable package code separate from experiments and benchmark protocols.
 - Support CPU execution for lightweight tests; treat accelerators as optional runtime capabilities.
 - Introduce dependencies only when justified by an implemented use case.
-- Require tests, documentation, and reproducibility evidence before describing a capability as complete.
+- Require tests, documentation, and validation evidence before describing a capability as complete.
 
 ## Technology
 
-Python, PyTorch (optional installation extra), pytest, Ruff, and mypy. NumPy, data tooling, experiment tracking, model hubs, and serving libraries will be introduced at the point where their capabilities are required.
+Python 3.11–3.14, PyTorch (optional installation extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
 
 ## Quick start
 
-Requires Python 3.11–3.14.
+Create an isolated Python 3.11–3.14 environment, then install the project and its development tools:
 
 ```bash
 python -m venv .venv
 # Activate the environment for your operating system.
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
+python -m pip install -e ".[pytorch,dev]"
 pytest
 ```
 
-PyTorch is deliberately an optional extra so users can select the correct CPU, CUDA, or platform-specific wheel. See [the official PyTorch installation selector](https://pytorch.org/get-started/locally/). When the default PyPI wheel is suitable, install the extra with:
+For a platform-specific CPU, CUDA, or accelerator build, install PyTorch using the [official selector](https://pytorch.org/get-started/locally/) and then install the project development extra. The CI integration job uses the official CPU wheel index.
 
-```bash
-python -m pip install -e ".[pytorch,dev]"
-```
-
-See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and development conventions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation](docs/) for implementation contracts.
 
 ## Project status
 
-**Foundation implementation in progress.** The initial architecture, package metadata, typed package skeleton, smoke test, development tooling configuration, and CI workflow are committed. CI execution and the first end-to-end deep learning workflow are still pending.
+**Early engineering implementation.** The package foundation and the first data/model/training/checkpoint vertical slice are implemented. The continual-learning metric and replay-memory primitives are also present. CI includes a Python compatibility matrix and a dedicated CPU-PyTorch integration job; the latest commit's run is the source of truth for current validation status.
 
-The roadmap tracks planned work. A capability is not considered implemented merely because it appears in the roadmap.
+Not yet implemented: broad real-world data ingestion and leakage controls, CNN/residual/sequence/Transformer architecture coverage, MLflow/Hydra/Optuna integrations, AMP/distributed training, EWC and benchmark task streams, interpretability, model serving, and ONNX deployment. They remain roadmap work rather than implied functionality.
 
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
+- [Data contracts and loading](docs/data-engineering/data-contracts.md)
+- [Training, evaluation, and recovery](docs/training/training-lifecycle.md)
+- [Continual-learning documentation](docs/continual-learning/README.md)
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision records](docs/decisions/)
 
