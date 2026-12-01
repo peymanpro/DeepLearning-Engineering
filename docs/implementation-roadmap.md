@@ -47,9 +47,10 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 ## Milestone 4 — Data engineering and model architectures
 
-- [ ] Add ingestion and dataset adapters for real data sources.
-- [ ] Add train-only preprocessing, leakage checks, and data provenance.
-- [ ] Add stratified, group-aware, and time-aware split strategies.
+- [x] Add a local CSV adapter for tabular classification with source SHA-256 fingerprinting.
+- [x] Fit numeric imputation/scaling and categorical imputation/one-hot encoding on training rows only; reuse the fitted transform at inference.
+- [x] Add stratified, group-aware, and chronological split strategies with explicit source indices.
+- [ ] Add domain-specific leakage checks, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
 - [ ] Add CNN and residual-network baselines.
 - [ ] Add sequence, attention, and transformer architectures.
 - [ ] Benchmark only under documented, comparable conditions.
