@@ -127,3 +127,72 @@ def test_bundle_rejects_unseen_target_labels_and_invalid_class_indices() -> None
 
     with pytest.raises(ValueError, match="integer sequence"):
         bundle.decode_predictions([True, False])
+
+
+def test_bundle_owns_immutable_snapshots_of_constructor_sequences() -> None:
+    categories = ["east", "west"]
+    categorical = CategoricalFeatureState(
+        column="category",
+        impute_value="east",
+        categories=categories,
+    )
+    categories.append("mutated-after-construction")
+    feature_columns = ["signal", "category"]
+    numeric_features = [NumericFeatureState("signal", 0.0, 1.0, 2.0)]
+    categorical_features = [categorical]
+    transformed_names = ["signal", "category_east", "category_west"]
+    labels = ["negative", "positive"]
+    bundle = TabularPreprocessingBundle(
+        feature_columns=feature_columns,
+        numeric_features=numeric_features,
+        categorical_features=categorical_features,
+        transformed_feature_names=transformed_names,
+        target_column="target",
+        class_labels=labels,
+    )
+
+    feature_columns.append("later")
+    numeric_features.clear()
+    categorical_features.clear()
+    transformed_names.append("later")
+    labels.append("later")
+
+    assert bundle.feature_columns == ("signal", "category")
+    assert bundle.numeric_features == (NumericFeatureState("signal", 0.0, 1.0, 2.0),)
+    assert bundle.categorical_features[0].categories == ("east", "west")
+    assert bundle.transformed_feature_names == (
+        "signal",
+        "category_east",
+        "category_west",
+    )
+    assert bundle.class_labels == ("negative", "positive")
+
+
+def test_csv_bundle_preserves_source_fingerprint(tmp_path) -> None:
+    csv_path = tmp_path / "events.csv"
+    make_frame().to_csv(csv_path, index=False)
+    prepared = load_tabular_classification_csv(
+        csv_path,
+        target_column="target",
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=11,
+    )
+    bundle = prepared.to_preprocessing_bundle()
+
+    import hashlib
+
+    expected_hash = hashlib.sha256(csv_path.read_bytes()).hexdigest()
+    assert bundle.source_sha256 == expected_hash
+    assert bundle.to_dict()["source_sha256"] == expected_hash
+
+
+def test_bundle_rejects_non_string_source_hash_and_boolean_numeric_state() -> None:
+    payload = prepare().to_preprocessing_bundle().to_dict()
+    payload["source_sha256"] = 123
+
+    with pytest.raises(ValueError, match="source_sha256"):
+        TabularPreprocessingBundle.from_dict(payload)
+
+    with pytest.raises(ValueError, match="finite"):
+        NumericFeatureState("signal", True, 0.0, 1.0)
