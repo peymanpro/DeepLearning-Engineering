@@ -148,10 +148,7 @@ class DiagonalEWC:
 
         if sample_count == 0:
             raise ValueError("Fisher estimation data loader produced no samples")
-        fisher = {
-            name: importance.div(sample_count)
-            for name, importance in fisher_sum.items()
-        }
+        fisher = {name: importance.div(sample_count) for name, importance in fisher_sum.items()}
         return cls(
             strength=strength,
             fisher_diagonal=fisher,
