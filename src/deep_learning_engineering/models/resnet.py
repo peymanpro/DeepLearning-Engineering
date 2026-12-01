@@ -47,7 +47,17 @@ class ResNet18Classifier(nn.Module):
                 parameter.requires_grad_(True)
 
         self.num_classes = num_classes
+        self.freeze_backbone = freeze_backbone
         self.backbone = backbone
+
+    def train(self, mode: bool = True) -> ResNet18Classifier:
+        """Keep frozen backbone BatchNorm statistics fixed during head training."""
+
+        super().train(mode)
+        if self.freeze_backbone:
+            self.backbone.eval()
+            self.backbone.fc.train(mode)
+        return self
 
     def forward(self, images: Tensor) -> Tensor:
         """Return unnormalized class logits from NCHW image batches."""
