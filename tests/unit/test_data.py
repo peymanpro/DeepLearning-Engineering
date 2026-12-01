@@ -60,7 +60,6 @@ def test_loader_rejects_invalid_validation_fraction() -> None:
         create_classification_loaders(make_dataset(), batch_size=4, validation_fraction=1.0)
 
 
-
 def test_dataset_owns_a_snapshot_of_input_tensors() -> None:
     features = torch.tensor([[1.0, 2.0], [3.0, 4.0]])
     targets = torch.tensor([0, 1], dtype=torch.long)
