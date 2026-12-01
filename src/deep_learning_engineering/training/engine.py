@@ -42,7 +42,7 @@ class Trainer:
         self,
         model: nn.Module,
         optimizer: Optimizer,
-        loss_fn: nn.Module,
+        loss_fn: Callable[[Tensor, Tensor], Tensor],
         *,
         device: str | torch.device = "cpu",
         grad_clip_norm: float | None = None,
@@ -84,6 +84,8 @@ class Trainer:
                 if training:
                     self.optimizer.zero_grad(set_to_none=True)
                 logits = self.model(features)
+                if not bool(torch.isfinite(logits).all()):
+                    raise FloatingPointError("non-finite model output encountered; optimizer step aborted")
                 loss = self.loss_fn(logits, targets)
                 if loss.ndim != 0:
                     raise ValueError("loss_fn must return a scalar mean loss")
@@ -92,6 +94,14 @@ class Trainer:
 
                 if training:
                     loss.backward()
+                    for parameter in self.model.parameters():
+                        if parameter.grad is not None and not bool(
+                            torch.isfinite(parameter.grad).all()
+                        ):
+                            self.optimizer.zero_grad(set_to_none=True)
+                            raise FloatingPointError(
+                                "non-finite gradient encountered; optimizer step aborted"
+                            )
                     if self.grad_clip_norm is not None:
                         torch.nn.utils.clip_grad_norm_(
                             self.model.parameters(),
