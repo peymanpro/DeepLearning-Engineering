@@ -22,9 +22,23 @@ tracker = MLflowTracker(
     tracking_uri="http://localhost:5000",
 )
 
+from deep_learning_engineering.experiments import capture_experiment_metadata
+
+metadata = capture_experiment_metadata(
+    seed=42,
+    device="cpu",
+    dataset_fingerprint=prepared.source_sha256,
+    split_strategy="stratified",
+    train_indices=prepared.split.train_indices,
+    validation_indices=prepared.split.validation_indices,
+    config=experiment_config,
+    code_revision="<git-commit-sha>",
+)
+
 with tracker.start_run(run_name="mlp-seed-42", tags={"model": "mlp"}) as run:
     run.log_params({"learning_rate": 0.001, "batch_size": 64, "seed": 42})
     run.log_dict(experiment_config, artifact_file="config.json")
+    run.log_dict(metadata, artifact_file="runtime-metadata.json")
     history = trainer.fit(
         train_loader,
         validation_loader,
@@ -51,4 +65,4 @@ The MLflow fluent API manages process-global active runs and is not thread-safe.
 
 ## Reproducibility expectations
 
-Logging a metric is not sufficient to reproduce an experiment. Log configuration, random seeds, dataset fingerprints, split indices or split identity, preprocessing state, code revision, software versions, runtime device, and model/checkpoint artifacts. Store secrets and credentials outside run parameters and artifacts.
+Logging a metric is not sufficient to reproduce an experiment. Use capture_experiment_metadata to capture the runtime, versions, device, deterministic settings, seed, dataset fingerprint, and a digest of the train/validation row indices. Also log the full experiment configuration, preprocessing state, code revision, and model/checkpoint artifacts. The split digest is not a substitute for retaining the actual source-row mapping. Store secrets and credentials outside run parameters and artifacts.
