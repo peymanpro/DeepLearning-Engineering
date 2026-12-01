@@ -309,7 +309,9 @@ def split_train_validation_test_indices(
 
         # Do not place observations with the same time/order key on opposite
         # sides of a partition boundary. This may change realized row counts.
-        while train_boundary > 0 and sorted_order[train_boundary - 1] == sorted_order[train_boundary]:
+        while train_boundary > 0 and (
+            sorted_order[train_boundary - 1] == sorted_order[train_boundary]
+        ):
             train_boundary -= 1
         validation_boundary = train_boundary + validation_count
         while (
