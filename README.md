@@ -19,8 +19,9 @@ The repository is being developed across the deep learning lifecycle:
 The current codebase contains a first CPU-oriented engineering slice:
 
 - A local CSV tabular classification pipeline with source SHA-256 fingerprinting, train-only numeric imputation/standardization, categorical imputation/one-hot encoding, and inference-time reuse of fitted preprocessing.
-- Deterministic random, stratified, group-aware, and chronological row splits with explicit provenance indices.
-- Validated tensor classification datasets and deterministic PyTorch train/validation loaders.
+- Deterministic random, stratified, group-aware, and chronological two-way or three-way row splits with explicit provenance indices.
+- Validated tensor classification datasets and deterministic PyTorch train/validation loaders, with an optional final held-out test loader.
+- Train-only fitted tabular preprocessing reused unchanged for validation, test, and inference data.
 - Configurable PyTorch MLP, GRU/LSTM, and Transformer sequence classifiers, including variable-length padding masks.
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
@@ -32,7 +33,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
 - A sequential task-learning runner with a stage-by-task accuracy matrix, backward/forward transfer and average-forgetting metrics, bounded reservoir replay memory, and diagonal empirical-Fisher EWC.
 
-These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. Group and chronological splits prevent specific forms of entity/time leakage, but domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer. The sequential runner is a protocol scaffold, not evidence of benchmark performance; standard task-stream datasets, controlled replay/EWC comparisons, repeated-seed statistics, and broader continual-learning baselines remain pending.
+These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. A final held-out test partition is available when requested, but the caller must keep it out of model selection and threshold tuning. Group and chronological splits prevent specific forms of entity/time leakage, but domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer. The sequential runner is a protocol scaffold, not evidence of benchmark performance; standard task-stream datasets, controlled replay/EWC comparisons, repeated-seed statistics, and broader continual-learning baselines remain pending.
 
 ## Engineering principles
 
