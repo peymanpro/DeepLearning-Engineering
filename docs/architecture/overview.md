@@ -6,45 +6,41 @@ DeepLearning-Engineering is a Python package for reusable deep learning engineer
 
 The architecture is incremental: introduce a module or interface when an implemented use case needs it. Planned domains are not represented as completed capabilities.
 
-## Logical layers
+## Current package boundaries
 
-| Layer | Responsibility | Implementation direction |
+| Package | Responsibility | Current implementation |
 |---|---|---|
-| Models | Reusable neural network components and architectures | PyTorch modules |
-| Data | Dataset contracts, validation, transforms, and loading | PyTorch Dataset/DataLoader and suitable data libraries |
-| Training | Training/evaluation orchestration and recoverable state | Composable lifecycle components built around PyTorch |
-| Evaluation | Metrics, diagnostics, and model comparison | Explicit protocols; established metric libraries where appropriate |
-| Experiments | Configurations, entry points, and result artifacts | Deterministic, self-describing runs |
-| Continual learning | Task streams, memory strategies, and forgetting analysis | Algorithms and benchmarks over shared training/evaluation contracts |
-| Serving | Serialization and inference interfaces | Thin adapters around validated model artifacts |
-| Research foundations | Selected mathematical references and numerical diagnostics | NumPy or PyTorch according to the problem |
+| data | Dataset contracts, validation, splitting, and loading | CPU tensor classification dataset and deterministic DataLoaders |
+| models | Reusable neural network components | Configurable PyTorch MLP classifier |
+| training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, atomic checkpoints |
+| continual_learning | Task streams, replay strategies, and forgetting analysis | Reservoir replay memory and transfer/forgetting metrics |
+| utils | Shared runtime utilities | Python/NumPy/PyTorch seed initialization |
 
-## Package layout
-
-Concrete modules will be added alongside their first meaningful implementation. The intended package namespace is src/deep_learning_engineering/; it is not necessary to create empty directories for every future domain.
+The current table describes code that exists today. CNNs, Transformers, broad data ingestion, experiment tracking, serving, and other planned areas are not yet implemented.
 
 ## Dependency direction
 
 - Data contracts should remain independent of experiment tracking and serving.
 - Models depend on PyTorch and narrowly scoped shared utilities.
 - Training coordinates models, data, optimization, and evaluation through explicit interfaces.
+- Continual-learning algorithms reuse data, model, training, and evaluation contracts without owning those packages.
 - Experiments compose the package; they must not become hidden dependencies of the package.
 - Serving consumes model artifacts and inference contracts, not training internals.
 - Optional integrations (tracking, tuning, model hubs, and serving frameworks) sit behind narrow boundaries and are introduced only when required.
 
 ## Framework strategy
 
-PyTorch is the primary deep learning framework for tensor operations, automatic differentiation, modules, optimizers, device execution, and training primitives. These capabilities should be used rather than duplicated.
+PyTorch is the primary framework for tensor operations, automatic differentiation, modules, optimizers, and device execution. These capabilities should be used rather than duplicated.
 
-PyTorch is an optional installation extra in the initial package metadata. This keeps the base package lightweight and lets users select a platform-appropriate CPU/CUDA/accelerator wheel. Components that require PyTorch will declare and document that requirement when introduced.
+PyTorch is an optional installation extra in the base package metadata. This keeps package installation lightweight and lets users select a platform-appropriate CPU/CUDA/accelerator wheel. Components that require PyTorch import it only when their module is used and document the required extra.
 
-NumPy is appropriate for data/numerical utilities and selected independent reference checks. It is not a mandate to implement a second deep learning framework.
+NumPy is used only where appropriate for numerical/data utilities and optional reproducibility integration. It is not a mandate to implement a second deep learning framework.
 
 ## Runtime and reproducibility
 
 CPU is the baseline execution target for lightweight tests and small integration cases. Accelerator availability must be detected or configured explicitly; code must not assume CUDA.
 
-Experiments should capture configuration, random seeds/states, data identity/splits, software versions, device/runtime information, and relevant artifacts.
+Experiments should capture configuration, random seeds/states, data identity/splits, software versions, device/runtime information, and relevant artifacts. Exact deterministic behavior can still depend on kernels, devices, and data-loader worker behavior.
 
 ## Quality gates
 
