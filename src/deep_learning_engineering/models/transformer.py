@@ -112,8 +112,6 @@ class TransformerSequenceClassifier(nn.Module):
             pooled = encoded.mean(dim=1)
         else:
             valid_tokens = (~padding_mask).unsqueeze(-1)
-            pooled = (encoded * valid_tokens).sum(dim=1) / lengths.to(
-                device=encoded.device,
-                dtype=encoded.dtype,
-            ).unsqueeze(1)
+            valid_counts = valid_tokens.sum(dim=1).to(dtype=encoded.dtype)
+            pooled = (encoded * valid_tokens).sum(dim=1) / valid_counts
         return cast(Tensor, self.classifier(self.dropout(pooled)))
