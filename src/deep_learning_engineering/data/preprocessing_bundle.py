@@ -461,9 +461,7 @@ class TabularPreprocessingBundle:
             )
             for row_index, raw_value in enumerate(normalized):
                 category = (
-                    categorical_feature.impute_value
-                    if pd.isna(raw_value)
-                    else str(raw_value)
+                    categorical_feature.impute_value if pd.isna(raw_value) else str(raw_value)
                 )
                 category_index = category_indices.get(category)
                 if category_index is not None:
