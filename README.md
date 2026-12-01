@@ -21,7 +21,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - A local CSV tabular classification pipeline with source SHA-256 fingerprinting, train-only numeric imputation/standardization, categorical imputation/one-hot encoding, and inference-time reuse of fitted preprocessing.
 - Deterministic random, stratified, group-aware, and chronological row splits with explicit provenance indices.
 - Validated tensor classification datasets and deterministic PyTorch train/validation loaders.
-- Configurable PyTorch MLP and GRU/LSTM sequence classifiers, including packed variable-length sequences.
+- Configurable PyTorch MLP, GRU/LSTM, and Transformer sequence classifiers, including variable-length padding masks.
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
 - Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts.
