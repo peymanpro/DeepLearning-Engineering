@@ -24,7 +24,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - Configurable PyTorch MLP, GRU/LSTM, and Transformer sequence classifiers, including variable-length padding masks.
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
-- Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts.
+- Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts, supported by structured runtime/dataset/split provenance metadata.
 - Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
 - Optional FastAPI tensor-classification API with health and batch-prediction endpoints.
 - A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
