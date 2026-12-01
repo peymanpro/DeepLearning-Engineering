@@ -42,6 +42,9 @@ tabular = [
   "pandas>=2.2",
   "scikit-learn>=1.6",
 ]
+metrics = [
+  "torchmetrics>=1.6",
+]
 dev = [
   "build>=1.2",
   "mypy>=1.15",
