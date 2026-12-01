@@ -157,7 +157,7 @@ def test_experiment_runner_logs_configuration_metrics_and_model_artifact(
     config = ExperimentConfig(
         name="tracked-integration-run",
         architecture="mlp-classifier",
-        model_config={"input_dim": 3, "hidden_dims": [8], "num_classes": 2},
+        model_config={"input_dim": 4, "hidden_dims": [8], "num_classes": 2},
         epochs=3,
         batch_size=16,
         learning_rate=0.01,
