@@ -97,7 +97,7 @@ def test_ewc_penalty_is_zero_at_reference_and_regularizes_parameter_drift() -> N
     )
 
 
-def test_ewc_state_round_trip_preserves_penalty() -> None:
+def test_ewc_state_round_trip_preserves_penalty(tmp_path) -> None:
     from torch.utils.data import DataLoader, TensorDataset
 
     features = torch.randn(10, 2)
@@ -108,7 +108,7 @@ def test_ewc_state_round_trip_preserves_penalty() -> None:
     from deep_learning_engineering.training import load_checkpoint, save_checkpoint
 
     optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
-    checkpoint_path = "ewc-state-test.pt"
+    checkpoint_path = tmp_path / "ewc-state-test.pt"
     save_checkpoint(
         checkpoint_path,
         model=model,
