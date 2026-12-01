@@ -90,9 +90,7 @@ class Trainer:
         self.grad_clip_norm = grad_clip_norm
         self.precision = precision
         self.scaler = scaler or (GradScaler("cuda") if precision == "fp16" else None)
-        self._autocast_dtype = (
-            torch.float16 if precision == "fp16" else torch.bfloat16
-        )
+        self._autocast_dtype = torch.float16 if precision == "fp16" else torch.bfloat16
         self._autocast_enabled = precision != "fp32"
         self.accumulate_grad_batches = accumulate_grad_batches
 
@@ -110,9 +108,7 @@ class Trainer:
             parameter.grad.div_(accumulated_samples)
             if self.scaler is None and not bool(torch.isfinite(parameter.grad).all()):
                 self.optimizer.zero_grad(set_to_none=True)
-                raise FloatingPointError(
-                    "non-finite gradient encountered; optimizer step aborted"
-                )
+                raise FloatingPointError("non-finite gradient encountered; optimizer step aborted")
 
         if self.grad_clip_norm is not None:
             torch.nn.utils.clip_grad_norm_(
