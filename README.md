@@ -18,14 +18,16 @@ The repository is being developed across the deep learning lifecycle:
 
 The current codebase contains a first CPU-oriented engineering slice:
 
-- Validated tensor classification datasets and deterministic train/validation loaders with explicit split indices.
+- A local CSV tabular classification pipeline with source SHA-256 fingerprinting, train-only numeric imputation/standardization, categorical imputation/one-hot encoding, and inference-time reuse of fitted preprocessing.
+- Deterministic random, stratified, group-aware, and chronological row splits with explicit provenance indices.
+- Validated tensor classification datasets and deterministic PyTorch train/validation loaders.
 - A configurable PyTorch MLP classifier.
 - A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
 - Continual-learning metrics (backward transfer, forward transfer, and average forgetting), bounded reservoir replay memory, and diagonal empirical-Fisher EWC.
 
-These capabilities are intentionally narrow. The current data helper is for in-memory IID map-style classification data; it is not a general ingestion, stratification, group-splitting, or time-series pipeline. EWC is a diagonal single-reference regularizer; task-stream orchestration and benchmark comparisons are still pending.
+These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. Group and chronological splits prevent specific forms of entity/time leakage, but domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer; task-stream orchestration and benchmark comparisons are still pending.
 
 ## Engineering principles
 
@@ -38,7 +40,7 @@ These capabilities are intentionally narrow. The current data helper is for in-m
 
 ## Technology
 
-Python 3.11–3.14, PyTorch (optional installation extra), NumPy (development and numerical workflows), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
+Python 3.11–3.14, PyTorch (optional installation extra), NumPy, pandas and scikit-learn (optional tabular extra), pytest, Ruff, and mypy. Additional data, metrics, experiment-tracking, model-hub, tuning, and serving libraries will be introduced when their capabilities are implemented.
 
 ## Quick start
 
@@ -48,11 +50,11 @@ Create an isolated Python 3.11–3.14 environment, then install the project and 
 python -m venv .venv
 # Activate the environment for your operating system.
 python -m pip install --upgrade pip
-python -m pip install -e ".[pytorch,dev]"
+python -m pip install -e ".[pytorch,tabular,dev]"
 pytest
 ```
 
-For a platform-specific CPU, CUDA, or accelerator build, install PyTorch using the [official selector](https://pytorch.org/get-started/locally/) and then install the project development extra. The CI integration job uses the official CPU wheel index.
+For a platform-specific CPU, CUDA, or accelerator build, install PyTorch using the [official selector](https://pytorch.org/get-started/locally/) and then install the project development extras. The CI integration job uses the official CPU wheel index.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation](docs/) for implementation contracts.
 
