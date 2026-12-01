@@ -21,7 +21,7 @@ def make_config(**overrides) -> ExperimentConfig:
         "name": "integration-tabular-mlp",
         "architecture": "mlp-classifier",
         "model_config": {
-            "input_dim": 3,
+            "input_dim": 4,
             "hidden_dims": [16],
             "num_classes": 2,
         },
