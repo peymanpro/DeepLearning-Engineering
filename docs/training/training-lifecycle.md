@@ -49,16 +49,20 @@ Checkpoints persist:
 - Model and optimizer state dictionaries.
 - Optional scheduler state.
 - Completed epoch and caller-supplied metadata.
-- Python and PyTorch random-number-generator states.
+- Python, NumPy (when installed), and PyTorch random-number-generator states.
 - CUDA RNG states when CUDA is available.
 - The training DataLoader generator state when supplied.
 
 Writes are atomic: a temporary file is written in the destination directory and replaced into place only after serialization completes. This avoids exposing a partially written checkpoint as the latest checkpoint.
 
 ```python
+import torch
+
 from deep_learning_engineering.training import load_checkpoint, save_checkpoint
 
+scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=10)
 generator = train_loader.generator
+
 
 def save_epoch(record):
     save_checkpoint(
@@ -70,6 +74,7 @@ def save_epoch(record):
         metadata={"experiment": "baseline-mlp"},
         data_loader_generator=generator,
     )
+
 
 history = trainer.fit(
     train_loader,
