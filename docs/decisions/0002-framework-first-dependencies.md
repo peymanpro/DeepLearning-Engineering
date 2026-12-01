@@ -26,6 +26,6 @@ The project is intended to deliver practical deep learning engineering capabilit
 
 - The base package remains lightweight.
 - PyTorch-dependent modules must clearly document the optional extra they require.
-- CI can validate package foundations without downloading a large framework wheel.
-- A later CI integration job should install a CPU PyTorch wheel when the first PyTorch-dependent component is added.
+- The framework-independent CI matrix validates packaging without downloading a large framework wheel.
+- A dedicated CPU integration job installs the official CPU PyTorch and TorchVision wheels, then validates the complete PyTorch-dependent package, test suite, and distribution build.
 - Dependency additions must be justified by concrete features and compatibility evidence.
