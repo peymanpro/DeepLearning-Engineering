@@ -78,9 +78,7 @@ artifact = load_model_artifact(
     model=model,
     expected_architecture="mlp-classifier",
 )
-bundle = TabularPreprocessingBundle.from_dict(
-    artifact.metadata["preprocessing"]["bundle"]
-)
+bundle = TabularPreprocessingBundle.from_dict(artifact.metadata["preprocessing"]["bundle"])
 
 model.eval()
 with torch.inference_mode():
