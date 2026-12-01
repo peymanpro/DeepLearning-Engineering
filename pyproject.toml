@@ -40,6 +40,7 @@ pytorch = [
 dev = [
   "build>=1.2",
   "mypy>=1.15",
+  "numpy>=1.26",
   "pytest>=8.3",
   "ruff>=0.14",
 ]
