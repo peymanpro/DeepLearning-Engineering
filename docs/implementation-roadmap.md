@@ -32,6 +32,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Preserve the DataLoader shuffle generator when supplied.
 - [x] Prove interrupted-run recovery against an uninterrupted CPU run.
 - [x] Capture epoch-level loss, classification accuracy, sample counts, batch counts, and learning rate.
+- [x] Reject non-finite model outputs, losses, and gradients before optimizer updates.
 
 **Acceptance:** the CPU integration test proves that restored state can continue with the same model result as an uninterrupted run in the same runtime environment.
 
@@ -65,9 +66,11 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 - [x] Add backward-transfer, forward-transfer, and average-forgetting metrics.
 - [x] Add bounded reservoir replay memory with deterministic state restoration.
+- [x] Implement diagonal empirical-Fisher EWC and composable penalty integration.
+- [x] Serialize EWC state as part of restricted PyTorch checkpoints.
 - [ ] Define task-stream and benchmark protocols (including Split MNIST/Split CIFAR-100 where suitable).
 - [ ] Add class-balanced, cluster-based, and coreset replay strategies.
-- [ ] Implement EWC and compare it with naive and replay baselines under a fixed protocol.
+- [ ] Add online EWC consolidation and compare naive, replay, and EWC baselines under a fixed protocol.
 - [ ] Track task order, memory budget, BWT/FWT, and per-task performance.
 
 ## Milestone 7 — Interpretability, deployment, and optimization
