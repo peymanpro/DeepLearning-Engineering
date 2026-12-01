@@ -106,11 +106,13 @@ def run_tabular_classification_experiment(
         raise ValueError("prepared test_fraction does not match the experiment configuration")
 
     artifact_destination = Path(artifact_path)
-    if not artifact_destination.name:
-        raise ValueError("artifact_path must identify a file")
+    if not artifact_destination.name or (
+        artifact_destination.exists() and not artifact_destination.is_file()
+    ):
+        raise ValueError("artifact_path must identify a file path")
 
     seed_everything(config.seed, deterministic_algorithms=config.deterministic_algorithms)
-    model = model_factory(dict(config.model_config))
+    model = model_factory(config.to_dict()["model_config"])
     if not isinstance(model, nn.Module):
         raise TypeError("model_factory must return a torch.nn.Module")
     optimizer = _build_optimizer(model, config)
@@ -182,9 +184,14 @@ def run_tabular_classification_experiment(
             if record.validation.loss < best_validation_loss:
                 best_validation_loss = record.validation.loss
                 selected_epoch = record.epoch
+                state = model.state_dict()
+                if any(not isinstance(value, Tensor) for value in state.values()):
+                    raise TypeError(
+                        "experiment artifacts currently require tensor-only model state_dict values"
+                    )
                 best_model_state = {
                     name: value.detach().cpu().clone()
-                    for name, value in model.state_dict().items()
+                    for name, value in state.items()
                 }
             if active_run is not None:
                 active_run.log_epoch(record)
