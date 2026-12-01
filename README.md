@@ -25,6 +25,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
 - Optional MLflow tracking adapter that logs Trainer epoch metrics, scalar parameters, run configuration, and local artifacts.
+- Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
 - A reusable training/evaluation engine with sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, and finite-value guards before optimizer updates.
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
@@ -74,6 +75,7 @@ Not yet implemented: broad real-world data ingestion and leakage controls, CNN/r
 - [Training, evaluation, and recovery](docs/training/training-lifecycle.md)
 - [Classification metrics and calibration](docs/evaluation/classification.md)
 - [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
+- [Portable model artifacts](docs/deployment/model-artifacts.md)
 - [Continual-learning documentation](docs/continual-learning/README.md)
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision records](docs/decisions/)
