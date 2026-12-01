@@ -143,6 +143,12 @@ class ExperimentConfig:
         normalized_model_config = _json_object(self.model_config, name="model_config")
         object.__setattr__(self, "model_config", _freeze_json(normalized_model_config))
 
+    @property
+    def schema_version(self) -> int:
+        """Return the configuration schema version used by serialization."""
+
+        return self.SCHEMA_VERSION
+
     def to_dict(self) -> dict[str, Any]:
         """Return a detached, JSON-compatible configuration dictionary."""
 
