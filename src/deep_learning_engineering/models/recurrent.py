@@ -71,9 +71,7 @@ class RecurrentSequenceClassifier(nn.Module):
         if sequences.shape[0] < 1 or sequences.shape[1] < 1:
             raise ValueError("sequence batch and time dimensions must be non-empty")
         if sequences.shape[2] != self.input_size:
-            raise ValueError(
-                f"expected {self.input_size} input features, got {sequences.shape[2]}"
-            )
+            raise ValueError(f"expected {self.input_size} input features, got {sequences.shape[2]}")
         if not sequences.is_floating_point():
             raise TypeError("sequences must use a floating-point dtype")
         if not bool(torch.isfinite(sequences).all()):
