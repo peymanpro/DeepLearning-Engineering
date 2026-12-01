@@ -40,7 +40,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 - [ ] Define versioned experiment configurations and baseline conventions.
 - [x] Add baseline training loss and classification accuracy measurements.
-- [ ] Add broader classification metrics, calibration, and error analysis.
+- [x] Add accuracy, macro precision/recall/F1, per-class support, confusion matrix, and a binned ECE report through TorchMetrics.
+- [ ] Add reliability diagrams, subgroup diagnostics, threshold analysis, and deeper error analysis.
 - [ ] Add controlled optimizer and learning-rate experiments.
 - [ ] Integrate MLflow behind a narrow adapter.
 - [ ] Record measured experiment results, environment, and limitations.
