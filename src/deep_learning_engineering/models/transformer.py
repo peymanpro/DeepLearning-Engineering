@@ -32,10 +32,10 @@ class TransformerSequenceClassifier(nn.Module):
         super().__init__()
         if input_size < 1:
             raise ValueError("input_size must be greater than zero")
-        if model_dim < 1 or model_dim % num_heads != 0:
-            raise ValueError("model_dim must be positive and divisible by num_heads")
         if num_heads < 1:
             raise ValueError("num_heads must be greater than zero")
+        if model_dim < 1 or model_dim % num_heads != 0:
+            raise ValueError("model_dim must be positive and divisible by num_heads")
         if num_layers < 1:
             raise ValueError("num_layers must be greater than zero")
         if num_classes < 2:
