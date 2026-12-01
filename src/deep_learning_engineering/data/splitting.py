@@ -310,7 +310,6 @@ def split_train_validation_test_indices(
         ordered_indices = np.argsort(order_values, kind="stable")
         sorted_order = order_values[ordered_indices]
         train_boundary = train_count
-        validation_boundary = train_count + validation_count
 
         # Do not place observations with the same time/order key on opposite
         # sides of a partition boundary. This may change realized row counts.
@@ -319,6 +318,7 @@ def split_train_validation_test_indices(
             and sorted_order[train_boundary - 1] == sorted_order[train_boundary]
         ):
             train_boundary -= 1
+        validation_boundary = train_boundary + validation_count
         while (
             validation_boundary < sample_count
             and sorted_order[validation_boundary - 1] == sorted_order[validation_boundary]
