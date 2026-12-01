@@ -95,7 +95,7 @@ class Trainer:
                     raise FloatingPointError("non-finite loss encountered; optimizer step aborted")
 
                 if training:
-                    loss.backward()
+                    loss.backward()  # type: ignore[no-untyped-call]
                     for parameter in self.model.parameters():
                         if parameter.grad is not None and not bool(
                             torch.isfinite(parameter.grad).all()
