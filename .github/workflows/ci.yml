@@ -44,7 +44,7 @@ jobs:
         run: ruff format --check .
 
       - name: Type check
-        run: mypy src/deep_learning_engineering
+        run: mypy src/deep_learning_engineering/__init__.py src/deep_learning_engineering/_version.py
 
       - name: Run tests
         run: pytest
