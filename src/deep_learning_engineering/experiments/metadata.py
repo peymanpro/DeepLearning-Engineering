@@ -6,8 +6,8 @@ import hashlib
 import json
 import platform
 import sys
-from numbers import Integral
 from collections.abc import Mapping, Sequence
+from numbers import Integral
 from datetime import UTC, datetime
 from importlib.metadata import PackageNotFoundError, version
 from typing import Any
