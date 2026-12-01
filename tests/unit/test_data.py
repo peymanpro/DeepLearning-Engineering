@@ -70,3 +70,15 @@ def test_dataset_owns_a_snapshot_of_input_tensors() -> None:
 
     assert torch.equal(dataset.features, torch.tensor([[1.0, 2.0], [3.0, 4.0]]))
     assert torch.equal(dataset.targets, torch.tensor([0, 1], dtype=torch.long))
+
+
+def test_dataset_allows_a_single_sample_partition() -> None:
+    dataset = TensorClassificationDataset(
+        torch.tensor([[2.5, -1.0]], dtype=torch.float32),
+        torch.tensor([1], dtype=torch.long),
+    )
+
+    assert len(dataset) == 1
+    features, target = dataset[0]
+    assert torch.equal(features, torch.tensor([2.5, -1.0]))
+    assert target.item() == 1
