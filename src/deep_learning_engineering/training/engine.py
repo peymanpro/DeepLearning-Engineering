@@ -1,0 +1,166 @@
+"""Small, composable PyTorch training and evaluation engine."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import TypeAlias
+
+import torch
+from torch import Tensor, nn
+from torch.optim import Optimizer
+from torch.optim.lr_scheduler import LRScheduler, ReduceLROnPlateau
+from torch.utils.data import DataLoader
+
+Batch: TypeAlias = tuple[Tensor, Tensor]
+
+
+@dataclass(frozen=True, slots=True)
+class EpochMetrics:
+    """Sample-weighted metrics produced by one pass over a data loader."""
+
+    loss: float
+    accuracy: float | None
+    samples: int
+    batches: int
+
+
+@dataclass(frozen=True, slots=True)
+class EpochRecord:
+    """Training and validation measurements for one epoch."""
+
+    epoch: int
+    train: EpochMetrics
+    validation: EpochMetrics
+    learning_rate: float
+
+
+class Trainer:
+    """Train and evaluate a PyTorch model with explicit device and optimizer control."""
+
+    def __init__(
+        self,
+        model: nn.Module,
+        optimizer: Optimizer,
+        loss_fn: nn.Module,
+        *,
+        device: str | torch.device = "cpu",
+        grad_clip_norm: float | None = None,
+    ) -> None:
+        self.device = torch.device(device)
+        if self.device.type == "cuda" and not torch.cuda.is_available():
+            raise RuntimeError("CUDA was requested but is not available")
+        if self.device.type == "mps":
+            mps_backend = getattr(torch.backends, "mps", None)
+            if mps_backend is None or not mps_backend.is_available():
+                raise RuntimeError("MPS was requested but is not available")
+        if grad_clip_norm is not None and grad_clip_norm <= 0.0:
+            raise ValueError("grad_clip_norm must be greater than zero")
+
+        self.model = model.to(self.device)
+        self.optimizer = optimizer
+        self.loss_fn = loss_fn
+        self.grad_clip_norm = grad_clip_norm
+
+    def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
+        self.model.train(training)
+        total_loss = 0.0
+        total_correct = 0
+        total_samples = 0
+        total_batches = 0
+        supports_accuracy = True
+
+        with torch.set_grad_enabled(training):
+            for batch in loader:
+                if not isinstance(batch, (tuple, list)) or len(batch) != 2:
+                    raise ValueError("each batch must contain exactly (features, targets)")
+                features, targets = batch
+                features = features.to(self.device, non_blocking=True)
+                targets = targets.to(self.device, non_blocking=True)
+                batch_size = int(features.shape[0])
+                if batch_size == 0:
+                    continue
+
+                if training:
+                    self.optimizer.zero_grad(set_to_none=True)
+                logits = self.model(features)
+                loss = self.loss_fn(logits, targets)
+                if loss.ndim != 0:
+                    raise ValueError("loss_fn must return a scalar mean loss")
+                if not bool(torch.isfinite(loss)):
+                    raise FloatingPointError("non-finite loss encountered; optimizer step aborted")
+
+                if training:
+                    loss.backward()
+                    if self.grad_clip_norm is not None:
+                        torch.nn.utils.clip_grad_norm_(
+                            self.model.parameters(),
+                            self.grad_clip_norm,
+                            error_if_nonfinite=True,
+                        )
+                    self.optimizer.step()
+
+                total_loss += float(loss.detach().item()) * batch_size
+                total_samples += batch_size
+                total_batches += 1
+                if logits.ndim == 2 and targets.ndim == 1:
+                    total_correct += int((logits.detach().argmax(dim=1) == targets).sum().item())
+                else:
+                    supports_accuracy = False
+
+        if total_samples == 0:
+            raise ValueError("data loader produced no samples")
+        accuracy = total_correct / total_samples if supports_accuracy else None
+        return EpochMetrics(
+            loss=total_loss / total_samples,
+            accuracy=accuracy,
+            samples=total_samples,
+            batches=total_batches,
+        )
+
+    def train_epoch(self, loader: DataLoader[Batch]) -> EpochMetrics:
+        """Run one optimization epoch."""
+
+        return self._run_epoch(loader, training=True)
+
+    def evaluate(self, loader: DataLoader[Batch]) -> EpochMetrics:
+        """Evaluate without gradients or optimizer updates."""
+
+        with torch.inference_mode():
+            return self._run_epoch(loader, training=False)
+
+    def fit(
+        self,
+        train_loader: DataLoader[Batch],
+        validation_loader: DataLoader[Batch],
+        *,
+        epochs: int,
+        start_epoch: int = 1,
+        scheduler: LRScheduler | ReduceLROnPlateau | None = None,
+        on_epoch_end: Callable[[EpochRecord], None] | None = None,
+    ) -> list[EpochRecord]:
+        """Train for a fixed number of epochs and optionally report each completed epoch."""
+
+        if epochs < 1:
+            raise ValueError("epochs must be at least one")
+        if start_epoch < 1:
+            raise ValueError("start_epoch must be at least one")
+
+        history: list[EpochRecord] = []
+        for epoch in range(start_epoch, start_epoch + epochs):
+            train_metrics = self.train_epoch(train_loader)
+            validation_metrics = self.evaluate(validation_loader)
+            if isinstance(scheduler, ReduceLROnPlateau):
+                scheduler.step(validation_metrics.loss)
+            elif scheduler is not None:
+                scheduler.step()
+            record = EpochRecord(
+                epoch=epoch,
+                train=train_metrics,
+                validation=validation_metrics,
+                learning_rate=float(self.optimizer.param_groups[0]["lr"]),
+            )
+            history.append(record)
+            if on_epoch_end is not None:
+                on_epoch_end(record)
+        return history
