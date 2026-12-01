@@ -2,7 +2,9 @@
 
 ## Scope
 
-The first data integration is a small, in-memory supervised classification path. It defines strict tensor contracts and deterministic train/validation loading. It is not a general-purpose ingestion system and does not claim to solve time-series, grouped, distributed, or streaming data partitioning.
+The package currently provides two data paths: a validated in-memory tensor classification dataset and an optional CSV-to-tensor tabular classification pipeline. The tabular path supports random, stratified, group-aware, and chronological train/validation splits, then fits preprocessing on training rows only. See [the tabular pipeline guide](tabular-pipeline.md) for its API and boundaries.
+
+This is not a general-purpose distributed/streaming ingestion system. The current dense one-hot path is intended for small-to-medium tabular data, not very high-cardinality sparse features.
 
 ## Dataset contract
 
@@ -20,7 +22,7 @@ The dataset rejects mismatched sample counts, invalid dimensions, unsupported dt
 
 `create_classification_loaders` performs a seeded random split with a distinct validation subset and a separately seeded training shuffle generator. The returned `DataLoaders` object records the sample counts in both partitions.
 
-The helper is appropriate for IID map-style data. It is not a substitute for:
+The original create_classification_loaders helper is appropriate for IID map-style data. For tabular classification data requiring more careful partitions, use split_indices or prepare_tabular_classification. Neither path is a substitute for:
 
 - Group-aware splits when observations from one entity must not cross partitions.
 - Time-aware splits for temporal prediction.
