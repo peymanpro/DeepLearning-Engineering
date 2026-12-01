@@ -247,7 +247,7 @@ def prepare_tabular_classification(
         )
         test_indices: tuple[int, ...] | None = None
     else:
-        split = split_train_validation_test_indices(
+        partitions = split_train_validation_test_indices(
             len(frame),
             validation_fraction=validation_fraction,
             test_fraction=test_fraction,
@@ -257,7 +257,8 @@ def prepare_tabular_classification(
             groups=groups if split_strategy == "group" else None,
             order=order if split_strategy == "chronological" else None,
         )
-        test_indices = split.test_indices
+        split = partitions
+        test_indices = partitions.test_indices
 
     feature_frame = frame.loc[:, feature_columns].copy()
     numeric_columns = tuple(
