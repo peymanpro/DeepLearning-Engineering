@@ -117,7 +117,8 @@ def run_tabular_classification_experiment(
         raise TypeError("model_factory must return a torch.nn.Module")
     optimizer = _build_optimizer(model, config)
     loaders = prepared.create_loaders(batch_size=config.batch_size, seed=config.seed)
-    if loaders.test is None:
+    test_loader = loaders.test
+    if test_loader is None:
         raise RuntimeError("prepared test dataset did not produce a test DataLoader")
 
     trainer = Trainer(
@@ -206,7 +207,7 @@ def run_tabular_classification_experiment(
 
         model.load_state_dict(best_model_state, strict=True)
         validation_record = next(record for record in history if record.epoch == selected_epoch)
-        test_metrics = trainer.evaluate(loaders.test)
+        test_metrics = trainer.evaluate(test_loader)
         duration_seconds = time.perf_counter() - start_time
 
         result_metadata = {
