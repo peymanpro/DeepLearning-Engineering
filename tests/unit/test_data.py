@@ -43,10 +43,10 @@ def test_train_validation_split_is_disjoint_and_reproducible() -> None:
     first = create_classification_loaders(dataset, batch_size=4, seed=19)
     second = create_classification_loaders(dataset, batch_size=4, seed=19)
 
-    first_train = set(first.train.dataset.indices)
-    first_validation = set(first.validation.dataset.indices)
-    second_train = set(second.train.dataset.indices)
-    second_validation = set(second.validation.dataset.indices)
+    first_train = set(first.train_indices)
+    first_validation = set(first.validation_indices)
+    second_train = set(second.train_indices)
+    second_validation = set(second.validation_indices)
 
     assert first_train.isdisjoint(first_validation)
     assert first_train == second_train
