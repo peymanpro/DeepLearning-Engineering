@@ -32,8 +32,10 @@ ewc = DiagonalEWC.estimate(
 
 criterion = torch.nn.CrossEntropyLoss()
 
+
 def regularized_loss(logits, targets):
     return criterion(logits, targets) + ewc.penalty(model)
+
 
 optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3)
 trainer = Trainer(model, optimizer, regularized_loss, device="cpu")
