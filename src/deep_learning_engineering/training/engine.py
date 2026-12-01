@@ -72,7 +72,11 @@ class Trainer:
             raise ValueError("fp16 automatic mixed precision currently requires a CUDA device")
         if precision == "bf16" and self.device.type not in ("cpu", "cuda"):
             raise ValueError("bf16 automatic mixed precision supports CPU or CUDA devices")
-        if precision == "bf16" and self.device.type == "cuda" and not torch.cuda.is_bf16_supported():
+        if (
+            precision == "bf16"
+            and self.device.type == "cuda"
+            and not torch.cuda.is_bf16_supported()
+        ):
             raise RuntimeError("the selected CUDA device does not support bfloat16")
         if scaler is not None and precision != "fp16":
             raise ValueError("a GradScaler can only be supplied with fp16 precision")
