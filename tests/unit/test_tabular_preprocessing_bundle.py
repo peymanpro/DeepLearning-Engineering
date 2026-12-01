@@ -10,7 +10,10 @@ torch = pytest.importorskip("torch")
 pytest.importorskip("sklearn")
 
 from deep_learning_engineering.data import (  # noqa: E402
+    CategoricalFeatureState,
+    NumericFeatureState,
     TabularPreprocessingBundle,
+    load_tabular_classification_csv,
     prepare_tabular_classification,
 )
 
