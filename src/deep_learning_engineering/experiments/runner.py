@@ -243,7 +243,8 @@ def run_tabular_classification_experiment(
                 )
             active_run.log_metrics(final_metrics, step=selected_epoch)
             active_run.log_dict(
-                result_metadata["selection"] | {
+                result_metadata["selection"]
+                | {
                     "test_evaluation": result_metadata["test_evaluation"],
                     "training": result_metadata["training"],
                 },
