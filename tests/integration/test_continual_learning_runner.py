@@ -57,7 +57,11 @@ def test_task_sequence_rejects_duplicate_ids_and_invalid_epochs() -> None:
     task = make_task("task", 0)
     torch.manual_seed(3)
     model = torch.nn.Linear(4, 2)
-    trainer = Trainer(model, torch.optim.SGD(model.parameters(), lr=0.1), torch.nn.CrossEntropyLoss())
+    trainer = Trainer(
+        model,
+        torch.optim.SGD(model.parameters(), lr=0.1),
+        torch.nn.CrossEntropyLoss(),
+    )
 
     with pytest.raises(ValueError, match="unique"):
         run_task_sequence(trainer, [task, task], epochs_per_task=1)
