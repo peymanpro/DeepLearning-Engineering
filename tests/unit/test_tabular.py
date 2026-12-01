@@ -2,10 +2,10 @@
 
 import hashlib
 
-import numpy as np
-import pandas as pd
 import pytest
 
+np = pytest.importorskip("numpy")
+pd = pytest.importorskip("pandas")
 torch = pytest.importorskip("torch")
 pytest.importorskip("sklearn")
 
