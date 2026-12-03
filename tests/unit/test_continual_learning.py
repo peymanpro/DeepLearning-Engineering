@@ -193,3 +193,145 @@ def test_ewc_estimation_restores_each_submodule_training_mode() -> None:
 
     after = tuple(module.training for module in model.modules())
     assert after == before
+
+
+def test_reservoir_supports_named_inputs_and_restores_sampling_state() -> None:
+    buffer = ReservoirReplayBuffer(capacity=10, seed=31)
+    targets = torch.arange(10, dtype=torch.long)
+    sequences = torch.randn(10, 5, 3)
+    sequences[:, 0, 0] = targets.to(torch.float32)
+    lengths = torch.tensor([1, 2, 3, 4, 5, 2, 3, 4, 5, 1], dtype=torch.long)
+
+    buffer.add_batch({"sequences": sequences, "lengths": lengths}, targets)
+    restored = ReservoirReplayBuffer(capacity=10, seed=999)
+    restored.load_state_dict(buffer.state_dict())
+
+    sampled_inputs, sampled_targets = buffer.sample(7)
+    restored_inputs, restored_targets = restored.sample(7)
+
+    assert isinstance(sampled_inputs, dict)
+    assert torch.equal(sampled_inputs["sequences"], restored_inputs["sequences"])
+    assert torch.equal(sampled_inputs["lengths"], restored_inputs["lengths"])
+    assert torch.equal(sampled_targets, restored_targets)
+    assert torch.equal(
+        sampled_inputs["sequences"][:, 0, 0].to(torch.long),
+        sampled_targets,
+    )
+
+
+def test_reservoir_loads_legacy_tensor_only_state() -> None:
+    original = ReservoirReplayBuffer(capacity=5, seed=17)
+    features = torch.arange(40, dtype=torch.float32).reshape(10, 4)
+    targets = torch.arange(10, dtype=torch.long)
+    original.add_batch(features, targets)
+    legacy_state = original.state_dict()
+    legacy_state["state_version"] = 1
+
+    restored = ReservoirReplayBuffer(capacity=5, seed=999)
+    restored.load_state_dict(legacy_state)
+
+    original_features, original_targets = original.sample(3)
+    restored_features, restored_targets = restored.sample(3)
+    assert torch.equal(original_features, restored_features)
+    assert torch.equal(original_targets, restored_targets)
+
+
+def test_reservoir_rejects_named_input_schema_changes() -> None:
+    buffer = ReservoirReplayBuffer(capacity=4)
+    sequences = torch.zeros(3, 5, 2)
+    lengths = torch.tensor([3, 4, 5], dtype=torch.long)
+    targets = torch.tensor([0, 1, 0], dtype=torch.long)
+    buffer.add_batch({"sequences": sequences, "lengths": lengths}, targets)
+
+    with pytest.raises(ValueError, match="feature structure"):
+        buffer.add_batch({"sequences": sequences}, targets)
+
+    with pytest.raises(ValueError, match="same batch size"):
+        buffer.add_batch(
+            {"sequences": sequences, "lengths": torch.tensor([2, 3])},
+            targets,
+        )
+
+
+def test_ewc_estimates_fisher_from_named_sequence_inputs() -> None:
+    from torch.utils.data import DataLoader
+
+    from deep_learning_engineering.continual_learning import DiagonalEWC
+    from deep_learning_engineering.models import RecurrentSequenceClassifier
+
+    torch.manual_seed(401)
+    sequences = torch.randn(9, 5, 2)
+    lengths = torch.tensor([2, 3, 4, 5, 2, 4, 3, 5, 2], dtype=torch.long)
+    for index, length in enumerate(lengths.tolist()):
+        sequences[index, length:] = 0.0
+    targets = (sequences.sum(dim=(1, 2)) > 0.0).to(torch.long)
+    samples = [
+        (
+            {"sequences": sequences[index], "lengths": lengths[index]},
+            targets[index],
+        )
+        for index in range(len(targets))
+    ]
+    loader = DataLoader(samples, batch_size=4)
+    model = RecurrentSequenceClassifier(
+        input_size=2,
+        hidden_size=4,
+        num_classes=2,
+        cell="gru",
+        bidirectional=True,
+    )
+    model.train()
+
+    ewc = DiagonalEWC.estimate(
+        model,
+        loader,
+        torch.nn.CrossEntropyLoss(),
+        max_samples=7,
+    )
+
+    assert model.training
+    assert all(parameter.grad is None for parameter in model.parameters())
+    initial_penalty = ewc.penalty(model)
+    assert initial_penalty.item() == pytest.approx(0.0, abs=1e-10)
+
+    with torch.no_grad():
+        next(model.parameters()).add_(0.1)
+    assert ewc.penalty(model).item() > 0.0
+
+def test_named_replay_state_round_trips_through_restricted_checkpoint(tmp_path) -> None:
+    from deep_learning_engineering.training import load_checkpoint, save_checkpoint
+
+    targets = torch.tensor([0, 1, 0, 1], dtype=torch.long)
+    sequences = torch.randn(4, 5, 2)
+    lengths = torch.tensor([2, 4, 3, 5], dtype=torch.long)
+    buffer = ReservoirReplayBuffer(capacity=4, seed=23)
+    buffer.add_batch({"sequences": sequences, "lengths": lengths}, targets)
+
+    model = torch.nn.Linear(2, 2)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+    checkpoint_path = tmp_path / "named-replay.pt"
+    save_checkpoint(
+        checkpoint_path,
+        model=model,
+        optimizer=optimizer,
+        epoch=1,
+        metadata={"replay": buffer.state_dict()},
+    )
+
+    restored_model = torch.nn.Linear(2, 2)
+    restored_optimizer = torch.optim.SGD(restored_model.parameters(), lr=0.01)
+    checkpoint = load_checkpoint(
+        checkpoint_path,
+        model=restored_model,
+        optimizer=restored_optimizer,
+    )
+    restored = ReservoirReplayBuffer(capacity=4)
+    restored.load_state_dict(checkpoint.metadata["replay"])
+
+    original_inputs, original_targets = buffer.sample(3)
+    restored_inputs, restored_targets = restored.sample(3)
+    assert isinstance(original_inputs, dict)
+    assert isinstance(restored_inputs, dict)
+    assert torch.equal(original_inputs["sequences"], restored_inputs["sequences"])
+    assert torch.equal(original_inputs["lengths"], restored_inputs["lengths"])
+    assert torch.equal(original_targets, restored_targets)
