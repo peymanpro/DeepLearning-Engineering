@@ -371,8 +371,6 @@ def split_image_indices(
     )
 
 
-
-
 def _is_missing_group_id(value: Hashable) -> bool:
     """Return whether a caller-supplied group identifier is a missing scalar."""
 
@@ -400,9 +398,7 @@ def _normalize_group_ids(
         try:
             hash(value)
         except TypeError as error:
-            raise ValueError(
-                f"group identifier at image index {index} must be hashable"
-            ) from error
+            raise ValueError(f"group identifier at image index {index} must be hashable") from error
         normalized.append(value)
     return tuple(normalized)
 
@@ -438,18 +434,12 @@ def _split_image_indices_by_group(
 
     classes = sorted(set(labels))
     class_group_counts = {
-        class_id: sum(class_id in group for group in group_classes)
-        for class_id in classes
+        class_id: sum(class_id in group for group in group_classes) for class_id in classes
     }
-    insufficient = {
-        class_id: count
-        for class_id, count in class_group_counts.items()
-        if count < 3
-    }
+    insufficient = {class_id: count for class_id, count in class_group_counts.items() if count < 3}
     if insufficient:
         details = ", ".join(
-            f"class {class_id}: {count} groups"
-            for class_id, count in sorted(insufficient.items())
+            f"class {class_id}: {count} groups" for class_id, count in sorted(insufficient.items())
         )
         raise ValueError(
             "group-aware image splitting requires every class in at least three distinct "
@@ -480,25 +470,18 @@ def _split_image_indices_by_group(
         group_order = sorted(
             range(len(group_ids)),
             key=lambda group_index: (
-                -sum(
-                    1.0 / class_group_counts[class_id]
-                    for class_id in group_classes[group_index]
-                ),
+                -sum(1.0 / class_group_counts[class_id] for class_id in group_classes[group_index]),
                 -len(group_samples[group_ids[group_index]]),
                 random_rank[group_index],
             ),
         )
         partition_order = torch.randperm(3, generator=generator).tolist()
         partition_rank = {
-            partition_index: rank
-            for rank, partition_index in enumerate(partition_order)
+            partition_index: rank for rank, partition_index in enumerate(partition_order)
         }
 
         assigned_sizes = [0, 0, 0]
-        assigned_class_counts = [
-            {class_id: 0 for class_id in classes}
-            for _ in range(3)
-        ]
+        assigned_class_counts = [{class_id: 0 for class_id in classes} for _ in range(3)]
         assigned_group_counts = [0, 0, 0]
         assignment = [-1] * len(group_ids)
         remaining_group_counts = class_group_counts.copy()
@@ -520,11 +503,7 @@ def _split_image_indices_by_group(
                 for class_id in classes:
                     missing_partitions = sum(
                         assigned_class_counts[partition_index][class_id]
-                        + (
-                            counts.get(class_id, 0)
-                            if partition_index == candidate_partition
-                            else 0
-                        )
+                        + (counts.get(class_id, 0) if partition_index == candidate_partition else 0)
                         == 0
                         for partition_index in range(3)
                     )
@@ -542,9 +521,7 @@ def _split_image_indices_by_group(
                         + fractions[partition_index] * remaining_samples
                     )
                     size_scale = max(target_sizes[partition_index], 1.0)
-                    score += (
-                        (projected_size - target_sizes[partition_index]) / size_scale
-                    ) ** 2
+                    score += ((projected_size - target_sizes[partition_index]) / size_scale) ** 2
 
                     for class_id in classes:
                         projected_class_count = (
@@ -560,9 +537,7 @@ def _split_image_indices_by_group(
                         class_scale = max(class_target, 1.0)
                         score += ((projected_class_count - class_target) / class_scale) ** 2
 
-                candidates.append(
-                    (score, partition_rank[candidate_partition], candidate_partition)
-                )
+                candidates.append((score, partition_rank[candidate_partition], candidate_partition))
 
             if not candidates:
                 valid = False
@@ -588,14 +563,12 @@ def _split_image_indices_by_group(
         for partition_index in range(3):
             size_scale = max(target_sizes[partition_index], 1.0)
             final_score += (
-                (assigned_sizes[partition_index] - target_sizes[partition_index])
-                / size_scale
+                (assigned_sizes[partition_index] - target_sizes[partition_index]) / size_scale
             ) ** 2
             for class_id in classes:
                 target = target_class_counts[partition_index][class_id]
                 final_score += (
-                    (assigned_class_counts[partition_index][class_id] - target)
-                    / max(target, 1.0)
+                    (assigned_class_counts[partition_index][class_id] - target) / max(target, 1.0)
                 ) ** 2
 
         if final_score < best_score:
@@ -640,11 +613,7 @@ def find_exact_duplicate_groups(
                 digest.update(chunk)
         digest_indices.setdefault(digest.hexdigest(), []).append(index)
 
-    duplicate_groups = [
-        tuple(indices)
-        for indices in digest_indices.values()
-        if len(indices) > 1
-    ]
+    duplicate_groups = [tuple(indices) for indices in digest_indices.values() if len(indices) > 1]
     return tuple(sorted(duplicate_groups, key=lambda group: group[0]))
 
 
@@ -832,9 +801,7 @@ def prepare_image_classification(
     label_values = tuple(labels)
     if any(type(value) is not int or value < 0 for value in label_values):
         raise ValueError("image labels must be non-negative integers")
-    duplicate_groups = (
-        find_exact_duplicate_groups(paths) if prevent_exact_duplicates else ()
-    )
+    duplicate_groups = find_exact_duplicate_groups(paths) if prevent_exact_duplicates else ()
     combined_groups = (
         _merge_image_group_constraints(label_values, groups, duplicate_groups)
         if groups is not None or prevent_exact_duplicates
