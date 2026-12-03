@@ -119,6 +119,14 @@ class ReservoirReplayBuffer:
                 raise ValueError("target shape and dtype must remain consistent across batches")
 
         for index in range(batch_size):
+            self._seen_samples += 1
+            if len(self._features) < self.capacity:
+                replacement_index = len(self._features)
+            else:
+                replacement_index = self._random.randrange(self._seen_samples)
+                if replacement_index >= self.capacity:
+                    continue
+
             if isinstance(features, Tensor):
                 feature_copy: FeatureSample = features[index].detach().clone()
             else:
@@ -127,13 +135,10 @@ class ReservoirReplayBuffer:
                     for name, value in features.items()
                 }
             target_copy = targets[index].detach().clone()
-            self._seen_samples += 1
-            if len(self._features) < self.capacity:
+            if replacement_index == len(self._features):
                 self._features.append(feature_copy)
                 self._targets.append(target_copy)
-                continue
-            replacement_index = self._random.randrange(self._seen_samples)
-            if replacement_index < self.capacity:
+            else:
                 self._features[replacement_index] = feature_copy
                 self._targets[replacement_index] = target_copy
 
