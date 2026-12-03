@@ -343,6 +343,15 @@ def run_repeated_seed_benchmark(
     from deep_learning_engineering.experiments.runner import run_tabular_classification_experiment
     from deep_learning_engineering.models import MLPClassifier
 
+    tracker = None
+    if mlflow_tracking_uri is not None:
+        from deep_learning_engineering.experiments.mlflow import MLflowTracker
+
+        tracker = MLflowTracker(
+            experiment_name=mlflow_experiment_name,
+            tracking_uri=mlflow_tracking_uri,
+        )
+
     output_destination = pathlib.Path(output_dir)
     output_destination.mkdir(parents=True, exist_ok=True)
     repository_root = pathlib.Path(__file__).resolve().parents[2]
@@ -402,6 +411,7 @@ def run_repeated_seed_benchmark(
             config,
             model_factory=model_factory,
             artifact_path=output_destination / artifact_relative,
+            tracker=tracker,
             code_revision=selected_revision,
         )
         if prepared.test_dataset is None:
@@ -542,6 +552,15 @@ def _parse_args(argv: collections.abc.Sequence[str] | None = None) -> argparse.N
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--device", default="cpu")
+    parser.add_argument(
+        "--mlflow-uri",
+        default=None,
+        help="Optional MLflow tracking URI; omit to keep tracking local to JSON/CSV outputs.",
+    )
+    parser.add_argument(
+        "--mlflow-experiment",
+        default="DeepLearning-Engineering / Tabular Benchmark",
+    )
     return parser.parse_args(argv)
 
 
@@ -560,6 +579,8 @@ def main(argv: collections.abc.Sequence[str] | None = None) -> int:
         batch_size=args.batch_size,
         learning_rate=args.learning_rate,
         device=args.device,
+        mlflow_tracking_uri=args.mlflow_uri,
+        mlflow_experiment_name=args.mlflow_experiment,
     )
     summary = payload["aggregate"]["test_accuracy"]
     print(f"Completed {len(payload['runs'])} runs.")
