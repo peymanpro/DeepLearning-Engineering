@@ -1,8 +1,8 @@
 """Dataset contracts and optional data-preparation integrations.
 
-The core dataset and DataLoader utilities require PyTorch. Advanced splitting
-and tabular preprocessing are exposed lazily so importing the core API does
-not implicitly install NumPy, pandas, or scikit-learn.
+The core dataset and DataLoader utilities require PyTorch. Advanced splitting,
+tabular preprocessing, and image processing are exposed lazily so importing
+the core API does not implicitly install optional data dependencies.
 """
 
 from __future__ import annotations
@@ -13,6 +13,14 @@ from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders, create_classification_loaders
 
 if TYPE_CHECKING:
+    from deep_learning_engineering.data.images import (
+        ImageClassificationDataset,
+        ImageDataLoaders,
+        ImagePartitions,
+        ImagePreprocessingContract,
+        ImageTransformSet,
+        PreparedImageClassification,
+    )
     from deep_learning_engineering.data.preprocessing_bundle import (
         CategoricalFeatureState,
         NumericFeatureState,
@@ -27,6 +35,30 @@ if TYPE_CHECKING:
 
 
 _LAZY_EXPORTS = {
+    "ImageClassificationDataset": (
+        "deep_learning_engineering.data.images",
+        "ImageClassificationDataset",
+    ),
+    "ImageDataLoaders": ("deep_learning_engineering.data.images", "ImageDataLoaders"),
+    "ImagePartitions": ("deep_learning_engineering.data.images", "ImagePartitions"),
+    "ImagePreprocessingContract": (
+        "deep_learning_engineering.data.images",
+        "ImagePreprocessingContract",
+    ),
+    "ImageTransformSet": ("deep_learning_engineering.data.images", "ImageTransformSet"),
+    "PreparedImageClassification": (
+        "deep_learning_engineering.data.images",
+        "PreparedImageClassification",
+    ),
+    "build_resnet18_image_transforms": (
+        "deep_learning_engineering.data.images",
+        "build_resnet18_image_transforms",
+    ),
+    "prepare_image_classification": (
+        "deep_learning_engineering.data.images",
+        "prepare_image_classification",
+    ),
+    "split_image_indices": ("deep_learning_engineering.data.images", "split_image_indices"),
     "CategoricalFeatureState": (
         "deep_learning_engineering.data.preprocessing_bundle",
         "CategoricalFeatureState",
@@ -83,14 +115,23 @@ __all__ = [
     "DataLoaders",
     "DatasetPartitions",
     "DatasetSplit",
+    "ImageClassificationDataset",
+    "ImageDataLoaders",
+    "ImagePartitions",
+    "ImagePreprocessingContract",
+    "ImageTransformSet",
     "NumericFeatureState",
+    "PreparedImageClassification",
     "PreparedTabularClassification",
     "SplitStrategy",
     "TensorClassificationDataset",
     "TabularPreprocessingBundle",
+    "build_resnet18_image_transforms",
     "create_classification_loaders",
     "load_tabular_classification_csv",
+    "prepare_image_classification",
     "prepare_tabular_classification",
+    "split_image_indices",
     "split_indices",
     "split_train_validation_test_indices",
 ]

@@ -48,6 +48,7 @@ class ResNet18Classifier(nn.Module):
 
         self.num_classes = num_classes
         self.freeze_backbone = freeze_backbone
+        self.weights_identifier = weights.name if weights is not None else None
         self.backbone = backbone
 
     def train(self, mode: bool = True) -> ResNet18Classifier:
