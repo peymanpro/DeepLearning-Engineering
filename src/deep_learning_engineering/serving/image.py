@@ -82,9 +82,7 @@ def create_image_classification_app(
         raise ValueError("image preprocessing fingerprint does not match the model artifact")
 
     model_weights = getattr(model, "weights_identifier", None)
-    expected_weights = (
-        f"ResNet18_Weights.{model_weights}" if model_weights is not None else None
-    )
+    expected_weights = f"ResNet18_Weights.{model_weights}" if model_weights is not None else None
     if contract.weights_identifier != expected_weights:
         raise ValueError("image preprocessing weights do not match the model weights")
 
