@@ -442,6 +442,7 @@ def _run_strategy(
     task_memory: list[dict[str, int]] = []
     current_samples_processed = 0
     replay_samples_processed = 0
+    optimizer_steps_processed = 0
     started_at = time.perf_counter()
 
     mlflow_context = (
@@ -537,6 +538,8 @@ def _run_strategy(
             )
             current_samples_processed += len(task.train_dataset) * len(history)
             replay_samples_processed += replay_count * len(history)
+            task_optimizer_steps = sum(record.train.batches for record in history)
+            optimizer_steps_processed += task_optimizer_steps
 
             if replay_buffer is not None:
                 replay_buffer.add_batch(
@@ -544,7 +547,9 @@ def _run_strategy(
                     task.train_dataset.targets,
                 )
 
-            if method == "ewc":
+            fisher_samples = 0
+            if method == "ewc" and task.task_index < len(tasks) - 1:
+                fisher_samples = min(fisher_max_samples, len(task.train_dataset))
                 ewc_constraints.append(
                     DiagonalEWC.estimate(
                         trainer.model,
@@ -586,6 +591,8 @@ def _run_strategy(
                     "replay_samples_per_epoch": replay_count,
                     "memory_samples_after_task": len(replay_buffer) if replay_buffer else 0,
                     "ewc_constraints_after_task": len(ewc_constraints),
+                    "ewc_fisher_samples": fisher_samples,
+                    "optimizer_steps": task_optimizer_steps,
                     "ewc_state_bytes_after_task": _ewc_bytes(ewc_constraints),
                 }
             )
@@ -622,6 +629,7 @@ def _run_strategy(
                 "current_samples_processed": current_samples_processed,
                 "replay_samples_processed": replay_samples_processed,
                 "total_samples_processed": current_samples_processed + replay_samples_processed,
+                "optimizer_steps": optimizer_steps_processed,
             },
             "replay": {
                 "capacity": replay_capacity if method == "replay" else 0,
