@@ -111,6 +111,8 @@ class ReservoirReplayBuffer:
                 for index in range(batch_size)
             ]
 
+        if batch_size < 1:
+            raise ValueError("features must contain at least one sample")
         if int(targets.shape[0]) != batch_size:
             raise ValueError("features and targets must contain the same number of samples")
 
