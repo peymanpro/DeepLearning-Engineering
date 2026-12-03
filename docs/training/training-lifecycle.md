@@ -13,8 +13,32 @@ The engine provides:
 - Optional learning-rate scheduler integration, including `ReduceLROnPlateau`.
 - Epoch records and a callback for checkpointing or external reporting.
 - An optional `training_loss_fn` for regularization terms that must apply only during optimization.
+- Backward-compatible tensor batches and structured keyword inputs for sequence and other multi-input models.
 
-The base loss function must return a scalar mean loss. If a separate training objective is supplied, its scalar loss is reported for training epochs, while validation and scheduler measurements continue to use the base loss. The built-in accuracy field is a classification metric; it is omitted for outputs that do not match the supported classification shape.
+## Batch and model-input contract
+
+The trainer accepts either the legacy `(features, targets)` output or a `Batch` value. A tuple whose first element is a mapping is also supported:
+
+```python
+from torch.utils.data import DataLoader
+
+from deep_learning_engineering.training import Batch, Trainer
+
+# A Dataset may yield ({"sequences": sequence, "lengths": length}, target).
+# PyTorch's default collation batches each named tensor independently.
+train_loader = DataLoader(sequence_dataset, batch_size=32, shuffle=True)
+validation_loader = DataLoader(validation_dataset, batch_size=32)
+
+# The named keys are passed as keyword arguments to model.forward.
+trainer = Trainer(model, optimizer, torch.nn.CrossEntropyLoss())
+history = trainer.fit(train_loader, validation_loader, epochs=10)
+
+# A custom collate function may instead return Batch(inputs=..., targets=...).
+```
+
+`Batch.inputs` is either one tensor, passed positionally to the model, or a non-empty mapping of tensor keyword arguments, expanded into `model(**inputs)`. `Batch.targets` is kept separate and passed only to the loss function. All inputs and targets must have a non-empty, matching batch dimension. The batch adapter moves every tensor to the configured device and preserves integer sequence-length dtypes.
+
+This keeps the training lifecycle independent of model-specific input names. For example, `RecurrentSequenceClassifier` and `TransformerSequenceClassifier` accept `sequences` and `lengths`; the trainer does not need special cases for either architecture. Existing tensor-based MLP, tabular, and image adapters continue to use their original positional call.
 
 ## Precision and gradient accumulation
 
@@ -22,7 +46,7 @@ The trainer defaults to full precision (`fp32`). Automatic mixed precision is ex
 
 - `bf16` uses autocast on CPU or supported CUDA devices and does not use a gradient scaler.
 - `fp16` is CUDA-only and uses a `torch.amp.GradScaler`; CPU FP16 is rejected rather than silently falling back.
-- `accumulate_grad_batches` delays optimizer updates and normalizes gradients by the actual number of samples in the accumulation window. A final incomplete window is flushed correctly.
+- `accumulate_grad_batches` delays optimizer updates and normalizes gradients by the actual number of samples in the accumulation window. A final incomplete window is flushed correctly for either input contract.
 
 ```python
 trainer = Trainer(

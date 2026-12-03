@@ -14,7 +14,7 @@ from deep_learning_engineering.continual_learning.metrics import (
     backward_transfer,
     forward_transfer,
 )
-from deep_learning_engineering.training.engine import Batch, EpochRecord, Trainer
+from deep_learning_engineering.training.engine import BatchLike, EpochRecord, Trainer
 
 EpochCallback: TypeAlias = Callable[[str, EpochRecord], None]
 
@@ -24,8 +24,8 @@ class ContinualLearningTask:
     """One sequential task with independent training and validation loaders."""
 
     task_id: str
-    train_loader: DataLoader[Batch]
-    validation_loader: DataLoader[Batch]
+    train_loader: DataLoader[BatchLike]
+    validation_loader: DataLoader[BatchLike]
 
     def __post_init__(self) -> None:
         if not self.task_id.strip():
