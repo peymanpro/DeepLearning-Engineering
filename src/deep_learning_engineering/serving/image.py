@@ -92,9 +92,7 @@ def create_image_classification_app(
         else None
     )
     if contract.weights_identifier != expected_weights_identifier:
-        raise ValueError(
-            "image preprocessing weights do not match the model artifact provenance"
-        )
+        raise ValueError("image preprocessing weights do not match the model artifact provenance")
 
     if contract.color_mode != "RGB" or contract.tensor_layout != "CHW":
         raise ValueError("image inference requires an RGB/CHW preprocessing contract")
