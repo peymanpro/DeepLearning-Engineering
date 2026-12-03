@@ -38,6 +38,7 @@ def make_app(*, max_image_pixels: int = 4096):
     metadata = {
         "image_preprocessing": transforms.contract.to_dict(),
         "image_preprocessing_sha256": transforms.contract.fingerprint,
+        "weights_identifier": transforms.contract.weights_identifier,
     }
     app = create_image_classification_app(
         model,
@@ -102,3 +103,25 @@ def test_image_health_exposes_the_verified_preprocessing_fingerprint() -> None:
     assert response.status_code == 200
     assert response.json()["num_classes"] == 2
     assert response.json()["image_preprocessing_sha256"] == transforms.contract.fingerprint
+
+def test_image_serving_uses_artifact_weight_provenance_for_offline_model() -> None:
+    transforms = build_resnet18_image_transforms(weights="DEFAULT", augment=False)
+    model = ResNet18Classifier(num_classes=2, pretrained=False)
+    assert model.weights_identifier is None
+
+    metadata = {
+        "image_preprocessing": transforms.contract.to_dict(),
+        "image_preprocessing_sha256": transforms.contract.fingerprint,
+        "weights_identifier": transforms.contract.weights_identifier,
+    }
+    app = create_image_classification_app(
+        model,
+        class_names=("negative", "positive"),
+        transforms=transforms,
+        artifact_metadata=metadata,
+        device="cpu",
+    )
+
+    response = TestClient(app).get("/health")
+    assert response.status_code == 200
+    assert response.json()["weights_identifier"] == transforms.contract.weights_identifier
