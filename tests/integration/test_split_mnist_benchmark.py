@@ -129,8 +129,9 @@ def test_split_mnist_benchmark_trains_naive_replay_and_ewc(tmp_path) -> None:
     replay = runs["replay"]
     assert replay["replay"]["retained_samples"] == 12
     assert replay["replay"]["samples_processed"] > 0
-    assert replay["training"]["total_samples_processed"] > (
-        replay["training"]["current_samples_processed"]
+    assert (
+        replay["training"]["total_samples_processed"]
+        > replay["training"]["current_samples_processed"]
     )
     assert replay["training"]["optimizer_steps"] > 0
 
