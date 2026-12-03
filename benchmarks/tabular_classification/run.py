@@ -248,8 +248,14 @@ def _write_outputs(output_dir: pathlib.Path, payload: dict[str, typing.Any]) -> 
             "",
             "Wolberg, W., Mangasarian, O., Street, N., & Street, W. (1993). "
             "Breast Cancer Wisconsin (Diagnostic) [Dataset]. UCI Machine Learning Repository. "
-            f"https://doi.org/{payload['dataset']['doi']}. The dataset is distributed under "
-            "CC BY 4.0; retain attribution when redistributing derived benchmark outputs.",
+            (
+                f"https://doi.org/{payload['dataset']['doi']}. "
+                "The dataset is distributed under CC BY 4.0; retain attribution "
+                "when redistributing derived benchmark outputs."
+                if payload["dataset"].get("doi") and payload["dataset"].get("license")
+                else "Dataset attribution and licensing terms are inherited from the "
+                "dataset provider and must be retained for redistributed benchmark data."
+            ),
             "",
         ]
     )
