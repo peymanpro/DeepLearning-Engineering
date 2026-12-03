@@ -197,8 +197,8 @@ def _write_outputs(output_dir: Path, payload: dict[str, Any]) -> None:
             "# Tabular Classification Benchmark Report",
             "",
             f"- Dataset: {payload['dataset']['name']}",
-            f"- DOI: {payload['dataset']['doi']}",
-            f"- Source: {payload['dataset']['source_url']}",
+            f"- DOI: {payload['dataset'].get('doi', 'not supplied')}",
+            f"- Source: {payload['dataset'].get('source_url', 'not supplied')}",
             f"- Dataset fingerprint (SHA-256): `{payload['dataset']['fingerprint_sha256']}`",
             f"- Samples / features / classes: {payload['dataset']['samples']} / "
             f"{payload['dataset']['features']} / {payload['dataset']['classes']}",
@@ -282,8 +282,8 @@ def run_repeated_seed_benchmark(
     identity so the execution path is also testable without network downloads.
     """
 
-    if not seeds:
-        raise ValueError("at least one random seed is required")
+    if len(seeds) < 2:
+        raise ValueError("at least two random seeds are required")
     if len(set(seeds)) != len(seeds):
         raise ValueError("random seeds must be unique")
     if any(isinstance(seed, bool) or not isinstance(seed, int) or seed < 0 for seed in seeds):
