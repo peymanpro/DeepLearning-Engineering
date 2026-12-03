@@ -293,6 +293,8 @@ def run_repeated_seed_benchmark(
     validation_fraction: float = 0.15,
     test_fraction: float = 0.20,
     device: str = "cpu",
+    mlflow_tracking_uri: str | None = None,
+    mlflow_experiment_name: str = "DeepLearning-Engineering / Tabular Benchmark",
     code_revision: str | None = None,
 ) -> dict[str, typing.Any]:
     """Run a controlled tabular classification experiment for multiple seeds.
