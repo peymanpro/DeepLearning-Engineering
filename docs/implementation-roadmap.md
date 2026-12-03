@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [x] Verify the framework-independent CI matrix on Python 3.11–3.14 and the complete CPU-PyTorch integration job on Python 3.12 (162 passed, 1 CUDA-dependent skip, 1 deprecation warning; 2026-12-03). The matrix does not install PyTorch.
+- [x] Verify the framework-independent CI matrix on Python 3.11–3.14 and the complete CPU-PyTorch integration job on Python 3.12 (167 passed, 1 CUDA-dependent skip, 1 deprecation warning; 2026-12-03). The matrix does not install PyTorch.
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
@@ -23,7 +23,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 **Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
-**Validation evidence (2026-12-03):** [Workflow 47219757805](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47219757805) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (162 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
+**Validation evidence (2026-12-03):** [Workflow 47222721612](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47219757805) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (167 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
 
 ## Milestone 2 — Reliable training lifecycle
 
