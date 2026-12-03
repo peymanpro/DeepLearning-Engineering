@@ -85,9 +85,12 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add bounded reservoir replay memory with deterministic state restoration.
 - [x] Implement diagonal empirical-Fisher EWC and composable penalty integration.
 - [x] Serialize EWC state as part of restricted PyTorch checkpoints.
-- [ ] Define task-stream and benchmark protocols (including Split MNIST/Split CIFAR-100 where suitable).
+- [x] Define the five-task Split-MNIST class-incremental protocol with a shared ten-class output head and global labels.
+- [x] Add an executable comparison of naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints.
+- [x] Report task-by-task accuracy, BWT/FWT/average forgetting, per-task final accuracy, runtime, replay samples, and replay/EWC memory accounting.
+- [ ] Execute the full MNIST benchmark over multiple seeds and record measured results; add broader Split-CIFAR-100 or other task-stream studies only when justified.
 - [ ] Add class-balanced, cluster-based, and coreset replay strategies.
-- [ ] Add online EWC consolidation and compare naive, replay, and EWC baselines under a fixed protocol.
+- [ ] Add a mathematically distinct Online-EWC consolidation policy; the current benchmark retains separate per-task diagonal Fisher constraints and does not claim Online EWC.
 - [ ] Track task order, memory budget, BWT/FWT, and per-task performance.
 
 ## Milestone 7 — Interpretability, deployment, and optimization

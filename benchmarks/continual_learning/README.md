@@ -1,0 +1,71 @@
+# Split-MNIST Class-Incremental Benchmark
+
+This benchmark compares three sequential-learning strategies on the conventional five-task Split-MNIST stream:
+
+| Task | Classes |
+|---|---|
+| 1 | 0, 1 |
+| 2 | 2, 3 |
+| 3 | 4, 5 |
+| 4 | 6, 7 |
+| 5 | 8, 9 |
+
+The same MLP and shared ten-class output head are used for every method. Original digit labels are preserved, and task identity is never supplied at inference. This is **class-incremental** evaluation, not task-incremental evaluation.
+
+## Methods
+
+- **Naive:** sequential fine-tuning on the current task only.
+- **Replay:** current-task samples plus a fixed-capacity memory populated by the existing `ReservoirReplayBuffer` using Algorithm R reservoir sampling.
+- **EWC:** current-task cross-entropy plus the sum of retained per-task diagonal empirical-Fisher penalties from the existing `DiagonalEWC` implementation. A Fisher constraint is estimated after each task that has a successor, so the five-task sequence retains four constraints; no unused Fisher estimate is computed after the final task.
+
+EWC estimates one Fisher constraint after each completed task and retains the constraints separately. This is a multi-constraint diagonal EWC strategy, **not Online EWC consolidation**. During evaluation, the ordinary cross-entropy loss is used without the EWC penalty.
+
+All methods share the same model, initial seed, data partitions, task order, current-task epoch budget, optimizer, and evaluation rules. Replay processes extra examples; those additional samples and its memory budget are reported. The fixed epoch budget is used for model selection, so validation loss is monitored but no test metric selects a checkpoint or changes hyperparameters.
+
+## Run
+
+From a clean repository checkout:
+
+```bash
+python -m pip install -e ".[pytorch,vision,dev]"
+python -m benchmarks.continual_learning.split_mnist \
+  --data-dir data/mnist \
+  --output-dir artifacts/benchmarks/split-mnist \
+  --seeds 11 22 33 44 55 \
+  --epochs-per-task 3 \
+  --batch-size 128 \
+  --replay-capacity 500 \
+  --device cpu
+```
+
+MNIST is downloaded through TorchVision the first time. Use `--no-download` when the dataset is already cached and the run must remain offline. The standard test partition is not used for optimization. Test accuracy is evaluated after each task to form the task-by-task matrix required for BWT, FWT, and forgetting measurements.
+
+Optional MLflow tracking is available when the tracking extra is installed:
+
+```bash
+python -m pip install -e ".[tracking]"
+python -m benchmarks.continual_learning.split_mnist \
+  --mlflow-uri file:./artifacts/mlruns \
+  --seeds 11 22 33 44 55
+```
+
+The benchmark writes `results.json`, `results.csv`, `report.md`, and per-run model artifacts under `models/`. Generated results and weights are ignored by Git.
+
+## Reported measures
+
+- Complete stage-by-task test accuracy matrix.
+- Initial untrained baseline accuracy per task.
+- Final per-task accuracy and average accuracy.
+- Backward transfer, forward transfer, and average forgetting.
+- Runtime and epoch-level training/validation history.
+- Current-task, replay, and total examples processed, plus optimizer-step counts.
+- Replay capacity, retained sample count, actual replay samples used, and memory bytes.
+- EWC constraint count, Fisher estimation budget, and state bytes.
+- Dataset fingerprint, code revision, software environment, configuration, and model artifact path.
+- Mean and sample standard deviation across seeds; a Student-t 95% interval when SciPy is installed.
+
+## Scientific limitations
+
+Split-MNIST is one small benchmark and does not establish general continual-learning performance. The MLP is an intentionally modest baseline. Diagonal EWC ignores parameter correlations and depends on a finite-sample Fisher estimate. Reservoir replay is uniform over the observed stream and does not enforce class-balanced memory. Replay processes more examples than the naive and EWC strategies, and that difference is reported explicitly.
+
+CI does not download MNIST. It runs a small synthetic smoke test over the same five-task protocol to verify that replay and EWC actually affect training and that the evaluation matrix and outputs are generated.
