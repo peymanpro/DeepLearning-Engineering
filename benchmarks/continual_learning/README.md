@@ -16,7 +16,7 @@ The same MLP and shared ten-class output head are used for every method. Origina
 
 - **Naive:** sequential fine-tuning on the current task only.
 - **Replay:** current-task samples plus a fixed-capacity memory populated by the existing `ReservoirReplayBuffer` using Algorithm R reservoir sampling.
-- **EWC:** current-task cross-entropy plus the sum of retained per-task diagonal empirical-Fisher penalties from the existing `DiagonalEWC` implementation.
+- **EWC:** current-task cross-entropy plus the sum of retained per-task diagonal empirical-Fisher penalties from the existing `DiagonalEWC` implementation. A Fisher constraint is estimated after each task that has a successor, so the five-task sequence retains four constraints; no unused Fisher estimate is computed after the final task.
 
 EWC estimates one Fisher constraint after each completed task and retains the constraints separately. This is a multi-constraint diagonal EWC strategy, **not Online EWC consolidation**. During evaluation, the ordinary cross-entropy loss is used without the EWC penalty.
 
@@ -58,7 +58,7 @@ The benchmark writes `results.json`, `results.csv`, `report.md`, and per-run mod
 - Final per-task accuracy and average accuracy.
 - Backward transfer, forward transfer, and average forgetting.
 - Runtime and epoch-level training/validation history.
-- Current-task, replay, and total examples processed.
+- Current-task, replay, and total examples processed, plus optimizer-step counts.
 - Replay capacity, retained sample count, actual replay samples used, and memory bytes.
 - EWC constraint count, Fisher estimation budget, and state bytes.
 - Dataset fingerprint, code revision, software environment, configuration, and model artifact path.
