@@ -63,7 +63,7 @@ The example uses a recurrent classifier. The same adapter can call another model
 
 ## Image inference
 
-Image inference requires the model and transform to agree with the preprocessing metadata stored in the model artifact. The app factory rejects startup when the recorded preprocessing JSON, SHA-256 fingerprint, or pretrained-weight identifier differs from the supplied model and evaluation transform.
+Image inference requires the model and transform to agree with the preprocessing metadata stored in the model artifact. The app factory rejects startup when the recorded preprocessing JSON, SHA-256 fingerprint, or pretrained-weight identifier differs from the artifact metadata and evaluation transform. The weight identifier is checked against the provenance recorded in the artifact, not against the inference model constructor: reconstructing a trained model with `pretrained=False` is supported and avoids an unnecessary network download before loading the saved state dictionary. For pretrained artifacts, preserve the top-level `weights_identifier` metadata field alongside the preprocessing contract.
 
 ```python
 from deep_learning_engineering.data import build_resnet18_image_transforms
