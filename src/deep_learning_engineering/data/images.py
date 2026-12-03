@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import math
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -293,8 +293,14 @@ def split_image_indices(
     validation_fraction: float = 0.15,
     test_fraction: float = 0.15,
     seed: int = 42,
+    groups: Sequence[Hashable] | None = None,
 ) -> ImagePartitions:
-    """Create reproducible, class-stratified partitions using PyTorch only."""
+    """Create deterministic class-stratified splits, optionally keeping groups intact.
+
+    When the groups argument is provided, all images with the same caller-supplied
+    identifier remain in one partition. Group-aware partition sizes are
+    approximate because groups are indivisible.
+    """
 
     if len(labels) < 3:
         raise ValueError("at least three images are required")
@@ -315,6 +321,16 @@ def split_image_indices(
     classes = sorted(set(normalized_labels))
     if len(classes) < 2:
         raise ValueError("image classification requires at least two classes")
+
+    if groups is not None:
+        normalized_groups = _normalize_group_ids(groups, sample_count=len(normalized_labels))
+        return _split_image_indices_by_group(
+            normalized_labels,
+            normalized_groups,
+            validation_fraction=validation_fraction,
+            test_fraction=test_fraction,
+            seed=seed,
+        )
 
     generator = torch.Generator().manual_seed(seed)
     train_indices: list[int] = []
@@ -353,6 +369,303 @@ def split_image_indices(
         validation_indices=tuple(sorted(validation_indices)),
         test_indices=tuple(sorted(test_indices)),
     )
+
+
+def _is_missing_group_id(value: Hashable) -> bool:
+    """Return whether a caller-supplied group identifier is a missing scalar."""
+
+    if value is None:
+        return True
+    try:
+        return bool(value != value)
+    except (TypeError, ValueError):
+        return type(value).__name__ in {"NAType", "NaTType"}
+
+
+def _normalize_group_ids(
+    groups: Sequence[Hashable],
+    *,
+    sample_count: int,
+) -> tuple[Hashable, ...]:
+    """Validate one non-null, hashable group identifier per source image."""
+
+    if len(groups) != sample_count:
+        raise ValueError("groups must contain exactly one identifier per image")
+    normalized: list[Hashable] = []
+    for index, value in enumerate(groups):
+        if _is_missing_group_id(value):
+            raise ValueError(f"group identifier at image index {index} must not be null")
+        try:
+            hash(value)
+        except TypeError as error:
+            raise ValueError(f"group identifier at image index {index} must be hashable") from error
+        normalized.append(value)
+    return tuple(normalized)
+
+
+def _split_image_indices_by_group(
+    labels: Sequence[int],
+    groups: Sequence[Hashable],
+    *,
+    validation_fraction: float,
+    test_fraction: float,
+    seed: int,
+) -> ImagePartitions:
+    """Assign whole groups with deterministic, class-complete three-way splits.
+
+    A bounded multi-start greedy search balances partition sizes and per-class
+    counts while ensuring that every class can still reach every partition.
+    """
+
+    group_samples: dict[Hashable, list[int]] = {}
+    for sample_index, group_id in enumerate(groups):
+        group_samples.setdefault(group_id, []).append(sample_index)
+
+    group_ids = list(group_samples)
+    group_label_counts: list[dict[int, int]] = []
+    group_classes: list[set[int]] = []
+    for group_id in group_ids:
+        counts: dict[int, int] = {}
+        for sample_index in group_samples[group_id]:
+            class_id = labels[sample_index]
+            counts[class_id] = counts.get(class_id, 0) + 1
+        group_label_counts.append(counts)
+        group_classes.append(set(counts))
+
+    classes = sorted(set(labels))
+    class_group_counts = {
+        class_id: sum(class_id in group for group in group_classes) for class_id in classes
+    }
+    insufficient = {class_id: count for class_id, count in class_group_counts.items() if count < 3}
+    if insufficient:
+        details = ", ".join(
+            f"class {class_id}: {count} groups" for class_id, count in sorted(insufficient.items())
+        )
+        raise ValueError(
+            "group-aware image splitting requires every class in at least three distinct "
+            f"groups; found {details}"
+        )
+
+    fractions = (1.0 - validation_fraction - test_fraction, validation_fraction, test_fraction)
+    total_samples = len(labels)
+    class_sample_counts = {
+        class_id: sum(label == class_id for label in labels) for class_id in classes
+    }
+    target_sizes = [total_samples * fraction for fraction in fractions]
+    target_class_counts = [
+        {class_id: class_sample_counts[class_id] * fraction for class_id in classes}
+        for fraction in fractions
+    ]
+
+    generator = torch.Generator().manual_seed(seed)
+    best_assignment: list[int] | None = None
+    best_score = math.inf
+
+    for _ in range(32):
+        randomized_groups = torch.randperm(len(group_ids), generator=generator).tolist()
+        random_rank = [0] * len(group_ids)
+        for rank, group_index in enumerate(randomized_groups):
+            random_rank[group_index] = rank
+
+        group_order = sorted(
+            range(len(group_ids)),
+            key=lambda group_index: (
+                -sum(1.0 / class_group_counts[class_id] for class_id in group_classes[group_index]),
+                -len(group_samples[group_ids[group_index]]),
+                random_rank[group_index],
+            ),
+        )
+        partition_order = torch.randperm(3, generator=generator).tolist()
+        partition_rank = {
+            partition_index: rank for rank, partition_index in enumerate(partition_order)
+        }
+
+        assigned_sizes = [0, 0, 0]
+        assigned_class_counts = [{class_id: 0 for class_id in classes} for _ in range(3)]
+        assigned_group_counts = [0, 0, 0]
+        assignment = [-1] * len(group_ids)
+        remaining_group_counts = class_group_counts.copy()
+        remaining_class_samples = class_sample_counts.copy()
+        remaining_samples = total_samples
+        valid = True
+
+        for group_index in group_order:
+            counts = group_label_counts[group_index]
+            group_size = len(group_samples[group_ids[group_index]])
+            for class_id, count in counts.items():
+                remaining_group_counts[class_id] -= 1
+                remaining_class_samples[class_id] -= count
+            remaining_samples -= group_size
+
+            candidates: list[tuple[float, int, int]] = []
+            for candidate_partition in partition_order:
+                feasible = True
+                for class_id in classes:
+                    missing_partitions = sum(
+                        assigned_class_counts[partition_index][class_id]
+                        + (counts.get(class_id, 0) if partition_index == candidate_partition else 0)
+                        == 0
+                        for partition_index in range(3)
+                    )
+                    if remaining_group_counts[class_id] < missing_partitions:
+                        feasible = False
+                        break
+                if not feasible:
+                    continue
+
+                score = 0.0
+                for partition_index in range(3):
+                    projected_size = (
+                        assigned_sizes[partition_index]
+                        + (group_size if partition_index == candidate_partition else 0)
+                        + fractions[partition_index] * remaining_samples
+                    )
+                    size_scale = max(target_sizes[partition_index], 1.0)
+                    score += ((projected_size - target_sizes[partition_index]) / size_scale) ** 2
+
+                    for class_id in classes:
+                        projected_class_count = (
+                            assigned_class_counts[partition_index][class_id]
+                            + (
+                                counts.get(class_id, 0)
+                                if partition_index == candidate_partition
+                                else 0
+                            )
+                            + fractions[partition_index] * remaining_class_samples[class_id]
+                        )
+                        class_target = target_class_counts[partition_index][class_id]
+                        class_scale = max(class_target, 1.0)
+                        score += ((projected_class_count - class_target) / class_scale) ** 2
+
+                candidates.append((score, partition_rank[candidate_partition], candidate_partition))
+
+            if not candidates:
+                valid = False
+                break
+
+            _, _, selected_partition = min(candidates)
+            assignment[group_index] = selected_partition
+            assigned_sizes[selected_partition] += group_size
+            assigned_group_counts[selected_partition] += 1
+            for class_id, count in counts.items():
+                assigned_class_counts[selected_partition][class_id] += count
+
+        if not valid or any(count == 0 for count in assigned_group_counts):
+            continue
+        if any(
+            assigned_class_counts[partition_index][class_id] == 0
+            for partition_index in range(3)
+            for class_id in classes
+        ):
+            continue
+
+        final_score = 0.0
+        for partition_index in range(3):
+            size_scale = max(target_sizes[partition_index], 1.0)
+            final_score += (
+                (assigned_sizes[partition_index] - target_sizes[partition_index]) / size_scale
+            ) ** 2
+            for class_id in classes:
+                target = target_class_counts[partition_index][class_id]
+                final_score += (
+                    (assigned_class_counts[partition_index][class_id] - target) / max(target, 1.0)
+                ) ** 2
+
+        if final_score < best_score:
+            best_score = final_score
+            best_assignment = assignment
+
+    if best_assignment is None:
+        raise ValueError(
+            "unable to create class-complete group-aware train/validation/test partitions; "
+            "verify that each class occurs in at least three independent groups and that "
+            "the group composition permits all three partitions"
+        )
+
+    partition_indices: list[list[int]] = [[], [], []]
+    for group_index, partition_index in enumerate(best_assignment):
+        partition_indices[partition_index].extend(group_samples[group_ids[group_index]])
+
+    return ImagePartitions(
+        train_indices=tuple(sorted(partition_indices[0])),
+        validation_indices=tuple(sorted(partition_indices[1])),
+        test_indices=tuple(sorted(partition_indices[2])),
+    )
+
+
+def find_exact_duplicate_groups(
+    image_paths: Sequence[str | Path],
+) -> tuple[tuple[int, ...], ...]:
+    """Find byte-identical image files and return their source-index groups.
+
+    Files are hashed incrementally with SHA-256. This detects identical file
+    bytes only; it does not detect visually similar or re-encoded images.
+    """
+
+    digest_indices: dict[str, list[int]] = {}
+    for index, raw_path in enumerate(image_paths):
+        path = Path(raw_path).expanduser()
+        if not path.is_file():
+            raise FileNotFoundError(f"image file does not exist: {path}")
+        digest = hashlib.sha256()
+        with path.open("rb") as source:
+            while chunk := source.read(1024 * 1024):
+                digest.update(chunk)
+        digest_indices.setdefault(digest.hexdigest(), []).append(index)
+
+    duplicate_groups = [tuple(indices) for indices in digest_indices.values() if len(indices) > 1]
+    return tuple(sorted(duplicate_groups, key=lambda group: group[0]))
+
+
+def _merge_image_group_constraints(
+    labels: Sequence[int],
+    groups: Sequence[Hashable] | None,
+    duplicate_groups: Sequence[Sequence[int]],
+) -> tuple[int, ...]:
+    """Combine caller groups and exact-duplicate links into disjoint components."""
+
+    sample_count = len(labels)
+    parent = list(range(sample_count))
+
+    def find(index: int) -> int:
+        while parent[index] != index:
+            parent[index] = parent[parent[index]]
+            index = parent[index]
+        return index
+
+    def union(first: int, second: int) -> None:
+        first_root = find(first)
+        second_root = find(second)
+        if first_root == second_root:
+            return
+        if first_root > second_root:
+            first_root, second_root = second_root, first_root
+        parent[second_root] = first_root
+
+    if groups is not None:
+        normalized_groups = _normalize_group_ids(groups, sample_count=sample_count)
+        first_by_group: dict[Hashable, int] = {}
+        for index, group_id in enumerate(normalized_groups):
+            previous = first_by_group.setdefault(group_id, index)
+            union(previous, index)
+
+    for duplicate_group in duplicate_groups:
+        indices = tuple(duplicate_group)
+        if len(indices) < 2:
+            continue
+        if any(index < 0 or index >= sample_count for index in indices):
+            raise ValueError("exact-duplicate group contains an invalid source index")
+        duplicate_labels = {labels[index] for index in indices}
+        if len(duplicate_labels) > 1:
+            raise ValueError(
+                "byte-identical images have conflicting class labels; resolve the label "
+                "inconsistency before preventing exact-duplicate leakage"
+            )
+        first = indices[0]
+        for index in indices[1:]:
+            union(first, index)
+
+    return tuple(find(index) for index in range(sample_count))
 
 
 @dataclass(slots=True)
@@ -461,34 +774,46 @@ def prepare_image_classification(
     validation_fraction: float = 0.15,
     test_fraction: float = 0.15,
     split_seed: int = 42,
+    groups: Sequence[Hashable] | None = None,
+    prevent_exact_duplicates: bool = False,
     fingerprint_contents: bool = True,
 ) -> PreparedImageClassification:
     """Build leakage-aware RGB datasets with train-only augmentation.
 
-    Image files are split before dataset construction. The train dataset uses
-    stochastic augmentation; validation, test, and inference use deterministic
-    evaluation preprocessing. The source fingerprint is content-based by
-    default and may be disabled for very large datasets when an external
-    immutable dataset version is recorded by the caller.
+    Caller-supplied groups are kept intact across partitions. When
+    prevent_exact_duplicates is enabled, byte-identical files are also
+    linked into indivisible groups before splitting. The source fingerprint
+    remains content-based by default.
     """
 
     if len(image_paths) != len(labels):
         raise ValueError("image_paths and labels must have the same number of samples")
     if len(image_paths) < 3:
         raise ValueError("at least three images are required")
+    if type(prevent_exact_duplicates) is not bool:
+        raise TypeError("prevent_exact_duplicates must be a boolean")
     transform_set = transforms or build_resnet18_image_transforms(weights=None)
-    split = split_image_indices(
-        labels,
-        validation_fraction=validation_fraction,
-        test_fraction=test_fraction,
-        seed=split_seed,
-    )
     paths = tuple(Path(value).expanduser() for value in image_paths)
     if any(not path.is_file() for path in paths):
         missing = [str(path) for path in paths if not path.is_file()]
         raise FileNotFoundError(f"image files are missing: {missing[:5]}")
 
-    label_values = tuple(int(value) for value in labels)
+    label_values = tuple(labels)
+    if any(type(value) is not int or value < 0 for value in label_values):
+        raise ValueError("image labels must be non-negative integers")
+    duplicate_groups = find_exact_duplicate_groups(paths) if prevent_exact_duplicates else ()
+    combined_groups = (
+        _merge_image_group_constraints(label_values, groups, duplicate_groups)
+        if groups is not None or prevent_exact_duplicates
+        else None
+    )
+    split = split_image_indices(
+        label_values,
+        validation_fraction=validation_fraction,
+        test_fraction=test_fraction,
+        seed=split_seed,
+        groups=combined_groups,
+    )
     if fingerprint_contents:
         fingerprint = _fingerprint_image_manifest(paths, label_values)
     else:

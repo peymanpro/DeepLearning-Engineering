@@ -20,6 +20,7 @@ if TYPE_CHECKING:
         ImagePreprocessingContract,
         ImageTransformSet,
         PreparedImageClassification,
+        find_exact_duplicate_groups,
     )
     from deep_learning_engineering.data.preprocessing_bundle import (
         CategoricalFeatureState,
@@ -46,6 +47,10 @@ _LAZY_EXPORTS = {
         "ImagePreprocessingContract",
     ),
     "ImageTransformSet": ("deep_learning_engineering.data.images", "ImageTransformSet"),
+    "find_exact_duplicate_groups": (
+        "deep_learning_engineering.data.images",
+        "find_exact_duplicate_groups",
+    ),
     "PreparedImageClassification": (
         "deep_learning_engineering.data.images",
         "PreparedImageClassification",
@@ -128,6 +133,7 @@ __all__ = [
     "TabularPreprocessingBundle",
     "build_resnet18_image_transforms",
     "create_classification_loaders",
+    "find_exact_duplicate_groups",
     "load_tabular_classification_csv",
     "prepare_image_classification",
     "prepare_tabular_classification",
