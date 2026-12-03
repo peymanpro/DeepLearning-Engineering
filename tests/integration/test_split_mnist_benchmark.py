@@ -132,10 +132,13 @@ def test_split_mnist_benchmark_trains_naive_replay_and_ewc(tmp_path) -> None:
     assert replay["training"]["total_samples_processed"] > (
         replay["training"]["current_samples_processed"]
     )
+    assert replay["training"]["optimizer_steps"] > 0
 
     ewc = runs["ewc"]
-    assert ewc["ewc"]["constraint_count"] == 5
+    assert ewc["ewc"]["constraint_count"] == 4
     assert ewc["ewc"]["state_bytes"] > 0
+    assert ewc["per_task_memory"][-1]["ewc_fisher_samples"] == 0
+    assert ewc["training"]["optimizer_steps"] > 0
     assert ewc["validation_accuracy_matrix"]
     assert ewc["epoch_history"]
 
