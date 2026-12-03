@@ -98,3 +98,33 @@ Do not use pickle/joblib files from untrusted sources. Python's pickle-based per
 The loader uses torch.load with weights_only=True and expects a trusted artifact. Restricted loading reduces the attack surface of arbitrary pickle deserialization, but it does not make untrusted model files inherently safe. Validate source, file integrity, model architecture, preprocessing schema, library versions, and input contracts before deployment.
 
 Artifact format versioning is independent of model architecture versioning. A format migration should preserve the original artifact read path or provide a tested conversion utility.
+
+
+## Image preprocessing metadata
+
+For ResNet-18 image models, the artifact metadata must include the exact image preprocessing contract used to produce model inputs. The contract is data-only JSON and can be created through the image data module:
+
+```python
+from deep_learning_engineering.data import build_resnet18_image_transforms
+from deep_learning_engineering.models import ResNet18Classifier
+from deep_learning_engineering.serving import save_model_artifact
+
+transforms = build_resnet18_image_transforms(weights="DEFAULT")
+model = ResNet18Classifier(num_classes=5, pretrained=True)
+
+save_model_artifact(
+    "artifacts/image-classifier.pt",
+    model=model,
+    architecture="resnet18",
+    model_config={"num_classes": 5, "pretrained": True},
+    metadata={
+        "image_preprocessing": transforms.contract.to_dict(),
+        "image_preprocessing_sha256": transforms.contract.fingerprint,
+        "weights_identifier": model.weights_identifier,
+    },
+)
+```
+
+At inference, reconstruct the matching evaluation transform from the recorded weight identifier and verify its contract fingerprint before accepting image tensors. Do not silently substitute ImageNet normalization, a crop size, or resize policy when the artifact specifies a different transform. If the recorded pretrained weights are unavailable or have changed, fail closed or use a reviewed compatibility migration.
+
+The current `create_classification_app` endpoint still accepts two-dimensional tabular feature arrays. The image preprocessing contract is ready to persist with model artifacts, but a dedicated image request endpoint and its request-size/batch limits are deferred to a separate serving integration.
