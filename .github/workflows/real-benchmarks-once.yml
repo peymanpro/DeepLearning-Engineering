@@ -53,7 +53,7 @@ jobs:
           echo "## WDBC repeated-seed benchmark" >> "$GITHUB_STEP_SUMMARY"
           echo "Code revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           if [ -f artifacts/benchmarks/breast-cancer/report.md ]; then
-            cat artifacts/benchmarks/breast-cancer/report.md >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/benchmarks/breast-cancer/report.md | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "No report was produced; inspect the run logs for the failure." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -90,6 +90,7 @@ jobs:
           python -m pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cpu
           python -m pip install "torchvision>=0.22" --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -e ".[pytorch,vision,dev]"
+          python -m pip install scipy
 
       - name: Record execution environment
         run: |
@@ -114,7 +115,7 @@ jobs:
           echo "## Split-MNIST continual-learning benchmark" >> "$GITHUB_STEP_SUMMARY"
           echo "Code revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           if [ -f artifacts/benchmarks/split-mnist/report.md ]; then
-            cat artifacts/benchmarks/split-mnist/report.md >> "$GITHUB_STEP_SUMMARY"
+            cat artifacts/benchmarks/split-mnist/report.md | tee -a "$GITHUB_STEP_SUMMARY"
           else
             echo "No report was produced; inspect the run logs for the failure." >> "$GITHUB_STEP_SUMMARY"
           fi
