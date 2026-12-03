@@ -78,36 +78,40 @@ def test_split_mnist_task_builder_preserves_global_classes_and_partitions() -> N
 
 
 def test_split_mnist_benchmark_trains_naive_replay_and_ewc(tmp_path) -> None:
+    previous_thread_count = torch.get_num_threads()
     torch.set_num_threads(1)
-    train_images, train_labels, test_images, test_labels = make_synthetic_mnist()
-    tasks = build_split_mnist_tasks(
-        train_images,
-        train_labels,
-        test_images,
-        test_labels,
-        seed=19,
-        validation_fraction=0.2,
-    )
-    payload = run_split_mnist_benchmark(
-        tasks,
-        dataset_metadata={
-            "name": "synthetic-mnist-smoke",
-            "fingerprint_sha256": "synthetic-test-fingerprint",
-        },
-        output_dir=tmp_path,
-        seeds=(7,),
-        strategies=("naive", "replay", "ewc"),
-        epochs_per_task=1,
-        batch_size=16,
-        learning_rate=0.003,
-        replay_capacity=12,
-        ewc_strength=1.0,
-        fisher_max_samples=4,
-        hidden_dims=(16, 8),
-        dropout=0.0,
-        validation_fraction=0.2,
-        code_revision="test-revision",
-    )
+    try:
+        train_images, train_labels, test_images, test_labels = make_synthetic_mnist()
+        tasks = build_split_mnist_tasks(
+            train_images,
+            train_labels,
+            test_images,
+            test_labels,
+            seed=19,
+            validation_fraction=0.2,
+        )
+        payload = run_split_mnist_benchmark(
+            tasks,
+            dataset_metadata={
+                "name": "synthetic-mnist-smoke",
+                "fingerprint_sha256": "synthetic-test-fingerprint",
+            },
+            output_dir=tmp_path,
+            seeds=(7,),
+            strategies=("naive", "replay", "ewc"),
+            epochs_per_task=1,
+            batch_size=16,
+            learning_rate=0.003,
+            replay_capacity=12,
+            ewc_strength=1.0,
+            fisher_max_samples=4,
+            hidden_dims=(16, 8),
+            dropout=0.0,
+            validation_fraction=0.2,
+            code_revision="test-revision",
+        )
+    finally:
+        torch.set_num_threads(previous_thread_count)
 
     assert len(payload["runs"]) == 3
     runs = {run["method"]: run for run in payload["runs"]}
