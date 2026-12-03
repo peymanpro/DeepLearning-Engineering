@@ -197,7 +197,10 @@ def create_image_classification_app(
             UnidentifiedImageError,
             ValueError,
         ) as error:
-            raise HTTPException(status_code=422, detail="image data is invalid or unreadable") from error
+            raise HTTPException(
+                status_code=422,
+                detail="image data is invalid or unreadable",
+            ) from error
 
         try:
             transformed = transforms.inference(rgb_image)
