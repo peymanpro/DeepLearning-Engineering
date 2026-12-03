@@ -153,7 +153,7 @@ class ReservoirReplayBuffer:
         if isinstance(first_sample, Tensor):
             sampled_features: ModelInputs = torch.stack(cast(list[Tensor], selected_features))
         else:
-            first_mapping = cast(dict[str, Tensor], first_sample)
+            first_mapping = first_sample
             selected_mappings = cast(list[dict[str, Tensor]], selected_features)
             sampled_features = {
                 name: torch.stack([sample[name] for sample in selected_mappings])
@@ -230,6 +230,8 @@ class ReservoirReplayBuffer:
                 raise ValueError("replay-buffer target samples have inconsistent shapes or dtypes")
 
         random_state = state.get("random_state")
+        if not isinstance(random_state, tuple):
+            raise ValueError("invalid replay-buffer random state")
         restored_random = random.Random()
         try:
             restored_random.setstate(random_state)
