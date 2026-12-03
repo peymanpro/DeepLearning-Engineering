@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from contextlib import nullcontext
 from dataclasses import dataclass
-from typing import Literal, TypeAlias
+from typing import Any, Literal, TypeAlias, cast
 
 import torch
 from torch import Tensor, nn
@@ -15,8 +15,109 @@ from torch.optim import Optimizer
 from torch.optim.lr_scheduler import LRScheduler, ReduceLROnPlateau
 from torch.utils.data import DataLoader
 
-Batch: TypeAlias = tuple[Tensor, Tensor]
+ModelInputs: TypeAlias = Tensor | Mapping[str, Tensor]
+"""A positional feature tensor or named keyword tensors for a model forward call."""
+
 Precision: TypeAlias = Literal["fp32", "fp16", "bf16"]
+
+
+@dataclass(frozen=True, slots=True)
+class Batch:
+    """A model input payload and its target tensor.
+
+    A plain tensor is passed positionally to the model. A mapping is expanded
+    as keyword arguments, allowing inputs such as
+    `{"sequences": padded, "lengths": lengths}` without coupling the trainer
+    to a particular model architecture.
+    """
+
+    inputs: ModelInputs
+    targets: Tensor
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.targets, Tensor):
+            raise TypeError("targets must be a torch.Tensor")
+        if self.targets.ndim < 1:
+            raise ValueError("targets must include a batch dimension")
+        batch_size = int(self.targets.shape[0])
+        if batch_size < 1:
+            raise ValueError("batch must contain at least one sample")
+
+        if isinstance(self.inputs, Tensor):
+            input_tensors = (self.inputs,)
+        elif isinstance(self.inputs, Mapping):
+            if not self.inputs:
+                raise ValueError("named model inputs must not be empty")
+            for name, value in self.inputs.items():
+                if not isinstance(name, str) or not name:
+                    raise TypeError("model input names must be non-empty strings")
+                if not isinstance(value, Tensor):
+                    raise TypeError(f"model input {name!r} must be a torch.Tensor")
+            input_tensors = tuple(self.inputs.values())
+        else:
+            raise TypeError("inputs must be a tensor or a mapping of tensor keyword arguments")
+
+        for value in input_tensors:
+            if value.ndim < 1:
+                raise ValueError("every model input must include a batch dimension")
+            if int(value.shape[0]) != batch_size:
+                raise ValueError("all model inputs and targets must have the same batch size")
+
+    @classmethod
+    def from_data_loader_output(cls, raw_batch: object) -> Batch:
+        """Adapt a legacy pair or an already structured batch.
+
+        Existing DataLoaders yielding `(features, targets)` remain supported.
+        A DataLoader may also yield `(mapping_of_model_inputs, targets)`, or
+        yield a `Batch` directly when a custom collate function is used.
+        """
+
+        if isinstance(raw_batch, cls):
+            return raw_batch
+        if not isinstance(raw_batch, (tuple, list)) or len(raw_batch) != 2:
+            raise ValueError(
+                "each batch must be Batch or contain exactly (model_inputs, targets)"
+            )
+        inputs, targets = raw_batch
+        if not isinstance(targets, Tensor):
+            raise TypeError("batch targets must be a torch.Tensor")
+        if not isinstance(inputs, Tensor) and not isinstance(inputs, Mapping):
+            raise TypeError("batch model inputs must be a tensor or a mapping of tensors")
+        return cls(inputs=cast(ModelInputs, inputs), targets=targets)
+
+    def to(
+        self,
+        device: str | torch.device,
+        *,
+        non_blocking: bool = True,
+    ) -> Batch:
+        """Return a copy with every model input and target moved to one device."""
+
+        if isinstance(self.inputs, Tensor):
+            moved_inputs: ModelInputs = self.inputs.to(device, non_blocking=non_blocking)
+        else:
+            moved_inputs = {
+                name: value.to(device, non_blocking=non_blocking)
+                for name, value in self.inputs.items()
+            }
+        return Batch(
+            inputs=moved_inputs,
+            targets=self.targets.to(device, non_blocking=non_blocking),
+        )
+
+    def call_model(self, model: nn.Module) -> Tensor:
+        """Invoke a model using the positional or named input contract."""
+
+        if isinstance(self.inputs, Tensor):
+            output = model(self.inputs)
+        else:
+            output = model(**dict(self.inputs))
+        if not isinstance(output, Tensor):
+            raise TypeError("classification models must return a torch.Tensor of logits")
+        return output
+
+
+BatchLike: TypeAlias = Batch | tuple[ModelInputs, Tensor]
 
 
 @dataclass(frozen=True, slots=True)
@@ -122,7 +223,7 @@ class Trainer:
         else:
             self.optimizer.step()
 
-    def _run_epoch(self, loader: DataLoader[Batch], *, training: bool) -> EpochMetrics:
+    def _run_epoch(self, loader: DataLoader[Any], *, training: bool) -> EpochMetrics:
         self.model.train(training)
         total_loss = 0.0
         total_correct = 0
@@ -133,15 +234,10 @@ class Trainer:
         accumulated_batches = 0
 
         with torch.set_grad_enabled(training):
-            for batch in loader:
-                if not isinstance(batch, (tuple, list)) or len(batch) != 2:
-                    raise ValueError("each batch must contain exactly (features, targets)")
-                features, targets = batch
-                features = features.to(self.device, non_blocking=True)
-                targets = targets.to(self.device, non_blocking=True)
-                batch_size = int(features.shape[0])
-                if batch_size == 0:
-                    continue
+            for raw_batch in loader:
+                batch = Batch.from_data_loader_output(raw_batch).to(self.device)
+                targets = batch.targets
+                batch_size = int(targets.shape[0])
 
                 if training and accumulated_batches == 0:
                     self.optimizer.zero_grad(set_to_none=True)
@@ -154,7 +250,7 @@ class Trainer:
                     else nullcontext()
                 )
                 with autocast_context:
-                    logits = self.model(features)
+                    logits = batch.call_model(self.model)
                     if not bool(torch.isfinite(logits).all()):
                         raise FloatingPointError(
                             "non-finite model output encountered; optimizer step aborted"
@@ -203,12 +299,12 @@ class Trainer:
             batches=total_batches,
         )
 
-    def train_epoch(self, loader: DataLoader[Batch]) -> EpochMetrics:
+    def train_epoch(self, loader: DataLoader[Any]) -> EpochMetrics:
         """Run one optimization epoch."""
 
         return self._run_epoch(loader, training=True)
 
-    def evaluate(self, loader: DataLoader[Batch]) -> EpochMetrics:
+    def evaluate(self, loader: DataLoader[Any]) -> EpochMetrics:
         """Evaluate without gradients or optimizer updates."""
 
         with torch.inference_mode():
@@ -216,8 +312,8 @@ class Trainer:
 
     def fit(
         self,
-        train_loader: DataLoader[Batch],
-        validation_loader: DataLoader[Batch],
+        train_loader: DataLoader[Any],
+        validation_loader: DataLoader[Any],
         *,
         epochs: int,
         start_epoch: int = 1,
