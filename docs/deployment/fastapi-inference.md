@@ -4,7 +4,7 @@
 
 The optional FastAPI adapter exposes a preloaded tensor-based multiclass classifier through a small JSON API. It is intentionally limited to tabular/vector inputs that are already transformed into the exact numeric feature representation expected by the model.
 
-The adapter does not load model files from a request, fit preprocessing, accept arbitrary Python objects, perform user authentication, or provide a production gateway. Keep model artifact selection and preprocessing in application startup code.
+The tabular adapter does not load model files from a request, fit preprocessing, accept arbitrary Python objects, perform user authentication, or provide a production gateway. Keep model artifact selection and preprocessing in application startup code. Sequence and image inference use separate input contracts; see [Sequence and Image Inference Adapters](sequence-and-image-serving.md).
 
 ## Installation
 
@@ -57,4 +57,4 @@ The adapter puts the model in evaluation mode and runs inference under torch.inf
 
 ## Limitations
 
-The current endpoint supports one tensor input and multiclass logits. Sequence models requiring both features and lengths, image models requiring image decoding/transforms, regression, multilabel, and streaming inference need separate request contracts and adapters.
+This endpoint supports one tensor input and multiclass logits. Padded sequences with explicit lengths and RGB image payloads are handled by the separate adapters documented in [Sequence and Image Inference Adapters](sequence-and-image-serving.md). Regression, multilabel, streaming inference, and production gateway controls remain outside these adapters.
