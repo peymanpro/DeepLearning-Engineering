@@ -85,6 +85,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add bounded reservoir replay memory with deterministic state restoration.
 - [x] Implement diagonal empirical-Fisher EWC and composable penalty integration.
 - [x] Serialize EWC state as part of restricted PyTorch checkpoints.
+- [x] Support legacy tensor pairs and named multi-input batches in diagonal EWC estimation and reservoir replay; preserve loading of version 1 tensor-only replay states.
 - [x] Define the five-task Split-MNIST class-incremental protocol with a shared ten-class output head and global labels.
 - [x] Add an executable comparison of naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints.
 - [x] Report task-by-task accuracy, BWT/FWT/average forgetting, per-task final accuracy, runtime, replay samples, and replay/EWC memory accounting.
