@@ -297,3 +297,41 @@ def test_ewc_estimates_fisher_from_named_sequence_inputs() -> None:
     with torch.no_grad():
         next(model.parameters()).add_(0.1)
     assert ewc.penalty(model).item() > 0.0
+
+def test_named_replay_state_round_trips_through_restricted_checkpoint(tmp_path) -> None:
+    from deep_learning_engineering.training import load_checkpoint, save_checkpoint
+
+    targets = torch.tensor([0, 1, 0, 1], dtype=torch.long)
+    sequences = torch.randn(4, 5, 2)
+    lengths = torch.tensor([2, 4, 3, 5], dtype=torch.long)
+    buffer = ReservoirReplayBuffer(capacity=4, seed=23)
+    buffer.add_batch({"sequences": sequences, "lengths": lengths}, targets)
+
+    model = torch.nn.Linear(2, 2)
+    optimizer = torch.optim.SGD(model.parameters(), lr=0.01)
+    checkpoint_path = tmp_path / "named-replay.pt"
+    save_checkpoint(
+        checkpoint_path,
+        model=model,
+        optimizer=optimizer,
+        epoch=1,
+        metadata={"replay": buffer.state_dict()},
+    )
+
+    restored_model = torch.nn.Linear(2, 2)
+    restored_optimizer = torch.optim.SGD(restored_model.parameters(), lr=0.01)
+    checkpoint = load_checkpoint(
+        checkpoint_path,
+        model=restored_model,
+        optimizer=restored_optimizer,
+    )
+    restored = ReservoirReplayBuffer(capacity=4)
+    restored.load_state_dict(checkpoint.metadata["replay"])
+
+    original_inputs, original_targets = buffer.sample(3)
+    restored_inputs, restored_targets = restored.sample(3)
+    assert isinstance(original_inputs, dict)
+    assert isinstance(restored_inputs, dict)
+    assert torch.equal(original_inputs["sequences"], restored_inputs["sequences"])
+    assert torch.equal(original_inputs["lengths"], restored_inputs["lengths"])
+    assert torch.equal(original_targets, restored_targets)
