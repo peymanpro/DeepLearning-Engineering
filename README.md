@@ -30,7 +30,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - A versioned, JSON-serializable experiment configuration and tabular classification runner that seeds the model factory, selects the best validation-loss checkpoint, evaluates the untouched test set once, and writes an inference artifact.
 - Optional MLflow tracking adapter integrated with the experiment runner for scalar parameters, full configuration, runtime/split provenance, epoch metrics, final test metrics, and model artifacts.
 - Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
-- Optional FastAPI tensor-classification API with health and batch-prediction endpoints.
+- Optional FastAPI tabular, padded-sequence, and artifact-bound RGB image inference adapters with explicit input, output, and resource-limit contracts.
 - A reusable training/evaluation engine with a backward-compatible typed batch contract for positional tensors or named tensor inputs (for example sequence plus valid lengths), sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, finite-value guards, sample-weighted gradient accumulation (including incomplete final windows), and mixed precision (CPU/CUDA BF16 and CUDA FP16 with GradScaler).
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
@@ -73,7 +73,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for quality checks and [the documentation
 
 **Early engineering implementation.** Package foundation, data/model/training/checkpoint vertical slice, versioned experiment configuration and tabular run orchestration, continual-learning metrics, bounded replay memory, and diagonal EWC are implemented. CI passes on Python 3.11–3.14 and in the dedicated CPU-PyTorch integration job. The verified run on 2026-12-02 completed all five jobs successfully: 100 tests passed and one CUDA-dependent test was skipped because the runner has no CUDA device. The run is available at [GitHub Actions](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/46748375836). CUDA FP16 execution and GPU-specific behavior still require accelerator validation.
 
-Not yet implemented: large-scale streaming ingestion and domain-specific leakage checks; a standalone CNN family beyond the TorchVision ResNet-18 adapter; Optuna/Hydra-based hyperparameter search and multi-run orchestration; distributed training; benchmark-backed continual-learning comparisons and advanced replay/EWC consolidation; saliency/Grad-CAM; sequence/image preprocessing and serving contracts; production authentication/observability; and ONNX export/quantization. CUDA FP16 is implemented but is not exercised by the CPU-only CI job. These remain roadmap work rather than implied functionality.
+Not yet implemented: large-scale streaming ingestion and domain-specific leakage checks; a standalone CNN family beyond the TorchVision ResNet-18 adapter; Optuna/Hydra-based hyperparameter search and multi-run orchestration; distributed training; advanced replay/EWC consolidation; saliency/Grad-CAM; production authentication/observability; and ONNX export/quantization. CUDA FP16 is implemented but is not exercised by the CPU-only CI job. These remain roadmap work rather than implied functionality.
 
 ## Documentation
 
@@ -88,6 +88,7 @@ Not yet implemented: large-scale streaming ingestion and domain-specific leakage
 - [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
 - [Portable model artifacts](docs/deployment/model-artifacts.md)
 - [FastAPI inference adapter](docs/deployment/fastapi-inference.md)
+- [Sequence and image inference adapters](docs/deployment/sequence-and-image-serving.md)
 - [Continual-learning documentation](docs/continual-learning/README.md)
 - [Implementation roadmap](docs/implementation-roadmap.md)
 - [Architecture decision records](docs/decisions/)
