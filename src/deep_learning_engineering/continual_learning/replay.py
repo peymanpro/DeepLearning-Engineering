@@ -82,9 +82,7 @@ class ReservoirReplayBuffer:
             if features.device.type != "cpu":
                 raise ValueError("replay samples must reside on CPU")
             batch_size = int(features.shape[0])
-            sample_features: list[FeatureSample] = [
-                features[index].detach().clone() for index in range(batch_size)
-            ]
+            first_feature: FeatureSample = features[0] if batch_size else features
         else:
             if not isinstance(features, Mapping):
                 raise TypeError("features must be a tensor or a mapping of named tensors")
@@ -103,13 +101,9 @@ class ReservoirReplayBuffer:
             if len(batch_sizes) != 1:
                 raise ValueError("all named features must have the same batch size")
             batch_size = next(iter(batch_sizes))
-            sample_features = [
-                {
-                    name: value[index].detach().clone()
-                    for name, value in features.items()
-                }
-                for index in range(batch_size)
-            ]
+            first_feature = (
+                {name: value[0] for name, value in features.items()} if batch_size else {}
+            )
 
         if batch_size < 1:
             raise ValueError("features must contain at least one sample")
@@ -117,23 +111,30 @@ class ReservoirReplayBuffer:
             raise ValueError("features and targets must contain the same number of samples")
 
         if self._features:
-            if _feature_signature(sample_features[0]) != _feature_signature(self._features[0]):
+            if _feature_signature(first_feature) != _feature_signature(self._features[0]):
                 raise ValueError(
                     "feature structure, shape, and dtype must remain consistent across batches"
                 )
             if _target_signature(targets[0]) != _target_signature(self._targets[0]):
                 raise ValueError("target shape and dtype must remain consistent across batches")
 
-        for feature, target in zip(sample_features, targets, strict=True):
+        for index in range(batch_size):
+            if isinstance(features, Tensor):
+                feature_copy: FeatureSample = features[index].detach().clone()
+            else:
+                feature_copy = {
+                    name: value[index].detach().clone()
+                    for name, value in features.items()
+                }
+            target_copy = targets[index].detach().clone()
             self._seen_samples += 1
-            target_copy = target.detach().clone()
             if len(self._features) < self.capacity:
-                self._features.append(feature)
+                self._features.append(feature_copy)
                 self._targets.append(target_copy)
                 continue
             replacement_index = self._random.randrange(self._seen_samples)
             if replacement_index < self.capacity:
-                self._features[replacement_index] = feature
+                self._features[replacement_index] = feature_copy
                 self._targets[replacement_index] = target_copy
 
     def sample(self, batch_size: int) -> tuple[ModelInputs, Tensor]:
