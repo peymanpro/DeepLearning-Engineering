@@ -35,6 +35,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Prove interrupted-run recovery against an uninterrupted CPU run.
 - [x] Capture epoch-level loss, classification accuracy, sample counts, batch counts, and learning rate.
 - [x] Reject non-finite model outputs, losses, and gradients before optimizer updates.
+- [x] Add a typed batch adapter for positional tensor batches and named multi-input batches while preserving the legacy (features, targets) contract.
 
 **Acceptance:** the CPU integration test proves that restored state can continue with the same model result as an uninterrupted run in the same runtime environment.
 
@@ -51,7 +52,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Integrate the experiment runner with optional MLflow logging for configuration, provenance, epoch/final metrics, and model artifacts.
 - [x] Add structured runtime, device, library-version, random-seed, dataset, and split-fingerprint metadata capture.
 - [ ] Add automatic code-revision detection and configurable scheduler/early-stopping policies.
-- [ ] Record measured benchmark results across repeated seeds, including environment and limitations.
+- [x] Add an executable repeated-seed tabular benchmark harness with per-seed artifacts, dataset/split/runtime provenance, aggregate statistics, and machine-readable reports.
+- [ ] Execute the benchmark and record measured results across repeated seeds, including environment and limitations.
 
 ## Milestone 4 — Data engineering and model architectures
 
@@ -64,6 +66,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.
 - [x] Add a PyTorch Transformer-encoder sequence classifier with positional embeddings and padding masks.
+- [x] Connect positional and named sequence inputs to the common Trainer batch contract, with integration coverage for GRU, LSTM, and Transformer models.
 - [ ] Add CNN baselines beyond pretrained TorchVision architecture adapters, additional residual variants, and deeper Transformer studies.
 - [ ] Benchmark only under documented, comparable conditions.
 
