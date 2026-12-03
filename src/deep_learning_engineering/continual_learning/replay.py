@@ -20,10 +20,7 @@ def _feature_signature(sample: FeatureSample) -> tuple[object, ...]:
         return ("tensor", tuple(sample.shape), sample.dtype)
     return (
         "mapping",
-        tuple(
-            (name, tuple(value.shape), value.dtype)
-            for name, value in sorted(sample.items())
-        ),
+        tuple((name, tuple(value.shape), value.dtype) for name, value in sorted(sample.items())),
     )
 
 
@@ -131,8 +128,7 @@ class ReservoirReplayBuffer:
                 feature_copy: FeatureSample = features[index].detach().clone()
             else:
                 feature_copy = {
-                    name: value[index].detach().clone()
-                    for name, value in features.items()
+                    name: value[index].detach().clone() for name, value in features.items()
                 }
             target_copy = targets[index].detach().clone()
             if replacement_index == len(self._features):
