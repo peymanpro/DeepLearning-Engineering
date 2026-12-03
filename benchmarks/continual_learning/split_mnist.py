@@ -75,6 +75,7 @@ class SplitMNISTTask:
 
 
 def _flatten_mnist_features(images: Tensor, *, name: str) -> Tensor:
+    images = images.detach().cpu()
     if images.ndim == 3 and tuple(images.shape[1:]) == (28, 28):
         flattened = images.reshape(images.shape[0], 784)
     elif images.ndim == 2 and images.shape[1] == 784:
