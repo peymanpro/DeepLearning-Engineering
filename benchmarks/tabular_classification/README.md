@@ -22,6 +22,21 @@ The benchmark uses stratified per-seed train/validation/test splits (65% / 15% /
 
 ## Outputs
 
+Optional MLflow tracking is available when the tracking extra is installed:
+
+```bash
+python -m pip install -e ".[tracking]"
+python -m benchmarks.tabular_classification.run \\
+  --output-dir artifacts/benchmarks/breast-cancer \\
+  --seeds 11 22 33 44 55 \\
+  --mlflow-uri file:./artifacts/mlruns \\
+  --mlflow-experiment "WDBC repeated-seed benchmark"
+```
+
+When configured, each seed is logged as an MLflow run with scalar configuration, epoch metrics, provenance, final validation/test metrics, and the model artifact. The JSON/CSV/Markdown outputs remain the canonical portable aggregate report.
+
+## Outputs
+
 The output directory contains:
 
 - `results.json`: complete protocol, environment, code and dataset provenance, per-seed records, aggregate metrics, and limitations.
