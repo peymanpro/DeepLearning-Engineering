@@ -6,7 +6,6 @@ import hashlib
 import math
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from numbers import Integral
 from pathlib import Path
 from typing import Any
 
@@ -86,10 +85,14 @@ class ImageTransformSet:
 
 
 def _pair(value: int | Sequence[int], *, name: str) -> tuple[int, int]:
-    if isinstance(value, Integral):
-        result = (int(value), int(value))
+    if isinstance(value, bool):
+        raise ValueError(f"{name} must use integer dimensions, not booleans")
+    if isinstance(value, int):
+        result = (value, value)
     else:
         normalized = tuple(int(item) for item in value)
+        if any(isinstance(item, bool) for item in value):
+            raise ValueError(f"{name} must use integer dimensions, not booleans")
         if len(normalized) == 1:
             result = (normalized[0], normalized[0])
         elif len(normalized) == 2:
@@ -147,8 +150,12 @@ def build_resnet18_image_transforms(
         resize_size = _pair(evaluation_preset.resize_size, name="weight resize_size")
         if image_size is not None and _pair(image_size, name="image_size") != crop_size:
             raise ValueError("image_size must match the selected pretrained weights' crop size")
-        mean = tuple(float(value) for value in evaluation_preset.mean)
-        std = tuple(float(value) for value in evaluation_preset.std)
+        mean_values = tuple(float(value) for value in evaluation_preset.mean)
+        std_values = tuple(float(value) for value in evaluation_preset.std)
+        if len(mean_values) != 3 or len(std_values) != 3:
+            raise ValueError("the selected ResNet-18 weight preset must define RGB normalization")
+        mean = (mean_values[0], mean_values[1], mean_values[2])
+        std = (std_values[0], std_values[1], std_values[2])
         interpolation = evaluation_preset.interpolation
         evaluation_transform: Callable[[Any], Tensor] = evaluation_preset
         weights_identifier = f"ResNet18_Weights.{selected_weights.name}"
@@ -231,7 +238,7 @@ class ImageClassificationDataset(Dataset[tuple[Tensor, Tensor]]):
             path = Path(image_path).expanduser()
             if not path.is_file():
                 raise FileNotFoundError(f"image file does not exist: {path}")
-            if isinstance(label, bool) or not isinstance(label, Integral) or label < 0:
+            if type(label) is not int or label < 0:
                 raise ValueError("image labels must be non-negative integers")
             normalized_paths.append(path)
             normalized_labels.append(int(label))
@@ -302,7 +309,7 @@ def split_image_indices(
 
     normalized_labels: list[int] = []
     for label in labels:
-        if isinstance(label, bool) or not isinstance(label, Integral) or label < 0:
+        if type(label) is not int or label < 0:
             raise ValueError("image labels must be non-negative integers")
         normalized_labels.append(int(label))
     classes = sorted(set(normalized_labels))
