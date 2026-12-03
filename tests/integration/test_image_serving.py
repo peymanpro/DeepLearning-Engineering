@@ -53,19 +53,23 @@ def make_app(*, max_image_pixels: int = 4096):
 
 
 def test_image_endpoint_uses_artifact_bound_preprocessing_and_predicts() -> None:
+    previous_threads = torch.get_num_threads()
     torch.set_num_threads(1)
-    app, _, _ = make_app()
-    response = TestClient(app).post(
-        "/v1/predict",
-        json={"images": [encode_rgb_image(), encode_rgb_image((24, 28))]},
-    )
+    try:
+        app, _, _ = make_app()
+        response = TestClient(app).post(
+            "/v1/predict",
+            json={"images": [encode_rgb_image(), encode_rgb_image((24, 28))]},
+        )
 
-    assert response.status_code == 200
-    payload = response.json()
-    assert len(payload["predicted_indices"]) == 2
-    assert len(payload["predicted_labels"]) == 2
-    assert all(len(row) == 2 for row in payload["probabilities"])
-    assert all(sum(row) == pytest.approx(1.0) for row in payload["probabilities"])
+        assert response.status_code == 200
+        payload = response.json()
+        assert len(payload["predicted_indices"]) == 2
+        assert len(payload["predicted_labels"]) == 2
+        assert all(len(row) == 2 for row in payload["probabilities"])
+        assert all(sum(row) == pytest.approx(1.0) for row in payload["probabilities"])
+    finally:
+        torch.set_num_threads(previous_threads)
 
 
 def test_image_endpoint_rejects_invalid_base64_and_oversized_images() -> None:
