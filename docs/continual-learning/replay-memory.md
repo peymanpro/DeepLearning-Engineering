@@ -14,7 +14,9 @@
 - Sampling is without replacement and returns at most the number of retained examples.
 - A dedicated Python random generator makes buffer behavior reproducible from its state.
 
-The buffer currently assumes that all samples added to it share a compatible shape and dtype so they can be stacked into a batch. It does not rebalance by class; a reservoir sample is not a class-balanced memory.
+Tensor inputs preserve the original `sample(batch_size) -> (features, targets)` behavior. For named inputs, sampling returns a mapping with the same keys and stacked batch dimensions, so a replay batch can be passed directly to a model or wrapped in the training engine's `Batch` contract. The buffer does not rebalance by class; a reservoir sample is not a class-balanced memory.
+
+The current state format is version 2 and supports both tensor and named-input samples. The loader remains backward-compatible with version 1 tensor-only states, so existing replay checkpoints can still be restored.
 
 ## State and recovery
 
