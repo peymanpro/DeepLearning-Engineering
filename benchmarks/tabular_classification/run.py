@@ -175,10 +175,9 @@ def _write_outputs(output_dir: Path, payload: dict[str, Any]) -> None:
     aggregate_accuracy = payload["aggregate"]["test_accuracy"]
     aggregate_loss = payload["aggregate"]["test_loss"]
     ci = aggregate_accuracy["confidence_interval_95"]
-    if ci is None:
-        interval_text = "not available"
-    else:
-        interval_text = f"[{ci['lower']:.4f}, {ci['upper']:.4f}]"
+    interval_text = (
+        "not available" if ci is None else f"[{ci['lower']:.4f}, {ci['upper']:.4f}]"
+    )
 
     table_rows = [
         "| Seed | Selected epoch | Validation accuracy | Test accuracy | Test loss | Runtime (s) |",
@@ -481,8 +480,8 @@ def load_breast_cancer_dataset() -> tuple[Any, dict[str, Any]]:
     """Load the locally bundled scikit-learn copy of UCI WDBC (no network access)."""
 
     try:
-        from sklearn.datasets import load_breast_cancer
         import sklearn
+        from sklearn.datasets import load_breast_cancer
     except ImportError as error:
         raise RuntimeError('install the "tabular" extra to load the benchmark dataset') from error
 
