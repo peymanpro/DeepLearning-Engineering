@@ -6,14 +6,14 @@ import pytest
 
 torch = pytest.importorskip("torch")
 
-from torch import Tensor
-from torch.utils.data import DataLoader, Dataset, Subset
+from torch import Tensor  # noqa: E402
+from torch.utils.data import DataLoader, Dataset, Subset  # noqa: E402
 
-from deep_learning_engineering.models import (
+from deep_learning_engineering.models import (  # noqa: E402
     RecurrentSequenceClassifier,
     TransformerSequenceClassifier,
 )
-from deep_learning_engineering.training import (
+from deep_learning_engineering.training import (  # noqa: E402
     Batch,
     Trainer,
     load_checkpoint,
