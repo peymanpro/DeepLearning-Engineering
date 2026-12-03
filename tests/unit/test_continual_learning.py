@@ -194,6 +194,7 @@ def test_ewc_estimation_restores_each_submodule_training_mode() -> None:
     after = tuple(module.training for module in model.modules())
     assert after == before
 
+
 def test_reservoir_supports_named_inputs_and_restores_sampling_state() -> None:
     buffer = ReservoirReplayBuffer(capacity=10, seed=31)
     targets = torch.arange(10, dtype=torch.long)
