@@ -136,10 +136,12 @@ def create_sequence_classification_app(
                 status_code=422,
                 detail="all sequences must share one padded time dimension",
             )
-        feature_widths = (
-            len(timestep) for sequence in request.sequences for timestep in sequence
-        )
-        if any(width != input_size for width in feature_widths):
+        has_invalid_feature_width = False
+        for sequence in request.sequences:
+            if any(len(timestep) != input_size for timestep in sequence):
+                has_invalid_feature_width = True
+                break
+        if has_invalid_feature_width:
             raise HTTPException(
                 status_code=422,
                 detail=f"every timestep must contain exactly {input_size} features",
