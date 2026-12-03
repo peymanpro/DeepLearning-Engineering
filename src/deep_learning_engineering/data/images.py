@@ -131,7 +131,10 @@ def build_resnet18_image_transforms(
     selected_weights = None
     if weights is not None:
         try:
-            selected_weights = ResNet18_Weights.DEFAULT if weights == "DEFAULT" else ResNet18_Weights[weights]
+            if weights == "DEFAULT":
+                selected_weights = ResNet18_Weights.DEFAULT
+            else:
+                selected_weights = ResNet18_Weights[weights]
         except KeyError as error:
             available = ", ".join(member.name for member in ResNet18_Weights)
             raise ValueError(
