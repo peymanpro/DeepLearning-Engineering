@@ -82,7 +82,16 @@ def create_image_classification_app(
         raise ValueError("image preprocessing fingerprint does not match the model artifact")
 
     artifact_weights_identifier = artifact_metadata.get("weights_identifier")
-    if artifact_weights_identifier != contract.weights_identifier:
+    if artifact_weights_identifier is not None and (
+        not isinstance(artifact_weights_identifier, str) or not artifact_weights_identifier
+    ):
+        raise ValueError("model artifact weights_identifier must be a non-empty string or null")
+    expected_weights_identifier = (
+        f"ResNet18_Weights.{artifact_weights_identifier}"
+        if artifact_weights_identifier is not None
+        else None
+    )
+    if contract.weights_identifier != expected_weights_identifier:
         raise ValueError(
             "image preprocessing weights do not match the model artifact provenance"
         )
