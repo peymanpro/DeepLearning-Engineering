@@ -249,7 +249,7 @@ class ImageClassificationDataset(Dataset[tuple[Tensor, Tensor]]):
     def __getitem__(self, index: int) -> tuple[Tensor, Tensor]:
         path = self.image_paths[index]
         try:
-            from PIL import Image, UnidentifiedImageError
+            from PIL import Image
 
             with Image.open(path) as source:
                 image = source.convert("RGB")
@@ -263,6 +263,8 @@ class ImageClassificationDataset(Dataset[tuple[Tensor, Tensor]]):
             raise ValueError("transformed image must have shape (3, height, width)")
         if not transformed.is_floating_point():
             raise TypeError("transformed image tensor must use a floating-point dtype")
+        if transformed.device.type != "cpu":
+            raise ValueError("image transforms must return CPU tensors for DataLoader compatibility")
         if transformed.shape[1] < 1 or transformed.shape[2] < 1:
             raise ValueError("transformed image dimensions must be non-empty")
         if not bool(torch.isfinite(transformed).all()):
