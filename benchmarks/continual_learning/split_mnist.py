@@ -401,7 +401,9 @@ def _run_strategy(
     )
     criterion = nn.CrossEntropyLoss()
     ewc_constraints: list[DiagonalEWC] = []
-    replay_buffer = ReservoirReplayBuffer(replay_capacity, seed=seed) if method == "replay" else None
+    replay_buffer = (
+        ReservoirReplayBuffer(replay_capacity, seed=seed) if method == "replay" else None
+    )
 
     def regularized_training_loss(logits: Tensor, targets: Tensor) -> Tensor:
         base_loss = criterion(logits, targets)
@@ -770,14 +772,35 @@ def _write_results(
         "aggregate": aggregate,
         "runs": runs,
         "scientific_limitations": [
-            "Split-MNIST is a small class-incremental benchmark and does not establish general continual-learning performance.",
-            "The shared ten-class output head is used at inference; task identity is not provided to the model.",
-            "Naive, Replay, and EWC use the same initialization seed, task order, data partitions, model, and current-task epoch budget.",
+            (
+                "Split-MNIST is a small class-incremental benchmark and does not establish "
+                "general continual-learning performance."
+            ),
+            (
+                "The shared ten-class output head is used at inference; task identity is not "
+                "provided to the model."
+            ),
+            (
+                "Naive, Replay, and EWC use the same initialization seed, task order, data "
+                "partitions, model, and current-task epoch budget."
+            ),
             "Replay processes additional examples; its extra sample budget is reported explicitly.",
-            "EWC retains separate per-task diagonal Fisher constraints; this is not Online EWC consolidation.",
-            "Diagonal EWC approximates parameter importance and may be inaccurate when parameter correlations matter.",
-            "Reservoir replay is a uniform bounded sample of the observed stream and does not guarantee class balance.",
-            "Test accuracy is evaluated after every task for forgetting metrics but is never used for optimization or model selection.",
+            (
+                "EWC retains separate per-task diagonal Fisher constraints; this is not "
+                "Online EWC consolidation."
+            ),
+            (
+                "Diagonal EWC approximates parameter importance and may be inaccurate when "
+                "parameter correlations matter."
+            ),
+            (
+                "Reservoir replay is a uniform bounded sample of the observed stream and "
+                "does not guarantee class balance."
+            ),
+            (
+                "Test accuracy is evaluated after every task for forgetting metrics but is "
+                "never used for optimization or model selection."
+            ),
         ],
     }
     _atomic_write(
@@ -992,7 +1015,9 @@ def run_split_mnist_benchmark(
             "dropout": dropout,
         },
         "model_selection": "fixed epoch budget; validation metrics are monitored only",
-        "test_evaluation": "evaluate all task test partitions after each task; never optimize on test",
+        "test_evaluation": (
+            "evaluate all task test partitions after each task; never optimize on test"
+        ),
     }
 
     runs: list[dict[str, Any]] = []
