@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [x] Confirm CI is green across Python 3.11–3.14 and the complete CPU-PyTorch integration suite (100 passed, 1 CUDA-dependent skip; 2026-12-02).
+- [x] Verify the framework-independent CI matrix on Python 3.11–3.14 and the complete CPU-PyTorch integration job on Python 3.12 (162 passed, 1 CUDA-dependent skip, 1 deprecation warning; 2026-12-03). The matrix does not install PyTorch.
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
@@ -23,7 +23,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 **Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
-**Validation evidence (2026-12-02):** CI passes on Python 3.11–3.14. The dedicated CPU-PyTorch job passes the full suite (100 passed, 1 CUDA-dependent skip) and builds both distributions.
+**Validation evidence (2026-12-03):** [Workflow 47219757805](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47219757805) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (162 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
 
 ## Milestone 2 — Reliable training lifecycle
 
@@ -62,7 +62,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add stratified, group-aware, and chronological two-way and three-way splitting with explicit source indices.
 - [x] Add an optional final held-out test dataset and deterministic test loader for tabular classification.
 - [x] Fit all tabular preprocessing and target encoding on training rows only; apply the fitted state to validation, test, and inference data.
-- [ ] Add domain-specific leakage checks, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
+- [ ] Add domain-specific leakage checks, duplicate-/group-aware image partitions, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.
 - [x] Add a PyTorch Transformer-encoder sequence classifier with positional embeddings and padding masks.
@@ -99,7 +99,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Define a versioned model artifact with architecture identifier, JSON configuration/provenance, state-dict weights, and restricted loading.
 - [x] Add an optional FastAPI multiclass tensor-inference adapter with health and batch-prediction routes.
 - [x] Add a versioned JSON-only tabular preprocessing bundle with fitted numeric/categorical state, feature schema, label mapping, fingerprint, and model-artifact integration.
-- [ ] Add serving contracts for sequence/image models and production authentication/observability integrations.
+- [x] Add optional FastAPI serving contracts for padded sequence and artifact-bound RGB image classification, including explicit preprocessing/input contracts and application-level limits.
+- [ ] Add production authentication/authorization, network-level request limits, concurrency controls, timeouts, and observability integrations.
 - [ ] Evaluate ONNX export for models and preprocessing patterns not covered by the current JSON tabular bundle.
 - [ ] Add quantization and monitoring only with concrete requirements and tests.
 
