@@ -7,20 +7,20 @@ Run from the repository root with:
 from __future__ import annotations
 
 import argparse
+import collections.abc
 import csv
+import datetime
 import hashlib
 import json
 import math
 import os
+import pathlib
 import platform
 import statistics
 import subprocess
 import sys
 import tempfile
-from collections.abc import Mapping, Sequence
-from datetime import UTC, datetime
-from pathlib import Path
-from typing import Any
+import typing
 
 
 DATASET_NAME = "Breast Cancer Wisconsin (Diagnostic)"
@@ -29,7 +29,7 @@ DATASET_SOURCE_URL = "https://archive.ics.uci.edu/dataset/17/breast+cancer+wisco
 DEFAULT_SEEDS = (11, 22, 33, 44, 55)
 
 
-def _atomic_write(path: Path, content: str) -> None:
+def _atomic_write(path: pathlib.Path, content: str) -> None:
     """Write UTF-8 output atomically within the destination directory."""
 
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -49,7 +49,7 @@ def _atomic_write(path: Path, content: str) -> None:
             os.unlink(temporary_name)
 
 
-def _resolve_code_revision(repository_root: Path) -> str | None:
+def _resolve_code_revision(repository_root: pathlib.Path) -> str | None:
     """Return the checked-out Git revision when the benchmark runs in a clone."""
 
     environment_revision = os.environ.get("GITHUB_SHA")
@@ -72,7 +72,7 @@ def _resolve_code_revision(repository_root: Path) -> str | None:
     return revision or None
 
 
-def _fingerprint_frame(frame: Any, *, dataset_identity: Mapping[str, Any]) -> str:
+def _fingerprint_frame(frame: typing.Any, *, dataset_identity: collections.abc.Mapping[str, typing.Any]) -> str:
     """Fingerprint a tabular dataset's canonical rows, columns, and dtypes."""
 
     schema = {
@@ -100,14 +100,14 @@ def _fingerprint_frame(frame: Any, *, dataset_identity: Mapping[str, Any]) -> st
     return digest.hexdigest()
 
 
-def _metric_value(metrics: Any, key: str) -> float | int | None:
+def _metric_value(metrics: typing.Any, key: str) -> float | int | None:
     value = getattr(metrics, key)
     if value is None:
         return None
     return float(value) if key in {"loss", "accuracy"} else int(value)
 
 
-def _confidence_interval(values: Sequence[float]) -> dict[str, float] | None:
+def _confidence_interval(values: collections.abc.Sequence[float]) -> dict[str, float] | None:
     """Calculate a two-sided 95% Student-t interval for the mean across seeds."""
 
     if len(values) < 2:
@@ -130,7 +130,7 @@ def _confidence_interval(values: Sequence[float]) -> dict[str, float] | None:
     }
 
 
-def _aggregate(values: Sequence[float]) -> dict[str, Any]:
+def _aggregate(values: collections.abc.Sequence[float]) -> dict[str, typing.Any]:
     if not values:
         raise ValueError("cannot aggregate an empty metric collection")
     return {
@@ -141,7 +141,7 @@ def _aggregate(values: Sequence[float]) -> dict[str, Any]:
     }
 
 
-def _write_outputs(output_dir: Path, payload: dict[str, Any]) -> None:
+def _write_outputs(output_dir: pathlib.Path, payload: dict[str, typing.Any]) -> None:
     """Persist JSON, one-row-per-seed CSV, and a concise Markdown summary."""
 
     json_content = json.dumps(payload, indent=2, sort_keys=True, allow_nan=False) + "\n"
@@ -257,22 +257,22 @@ def _write_outputs(output_dir: Path, payload: dict[str, Any]) -> None:
 
 
 def run_repeated_seed_benchmark(
-    frame: Any,
+    frame: typing.Any,
     *,
     target_column: str,
-    dataset_identity: Mapping[str, Any],
-    output_dir: str | Path,
-    seeds: Sequence[int] = DEFAULT_SEEDS,
+    dataset_identity: collections.abc.Mapping[str, typing.Any],
+    output_dir: str | pathlib.Path,
+    seeds: collections.abc.Sequence[int] = DEFAULT_SEEDS,
     epochs: int = 40,
     batch_size: int = 32,
     learning_rate: float = 1e-3,
-    hidden_dims: Sequence[int] = (32, 16),
+    hidden_dims: collections.abc.Sequence[int] = (32, 16),
     dropout: float = 0.1,
     validation_fraction: float = 0.15,
     test_fraction: float = 0.20,
     device: str = "cpu",
     code_revision: str | None = None,
-) -> dict[str, Any]:
+) -> dict[str, typing.Any]:
     """Run a controlled tabular classification experiment for multiple seeds.
 
     The test partition is not passed to model fitting or checkpoint selection.
@@ -321,16 +321,16 @@ def run_repeated_seed_benchmark(
     from deep_learning_engineering.experiments.runner import run_tabular_classification_experiment
     from deep_learning_engineering.models import MLPClassifier
 
-    output_destination = Path(output_dir)
+    output_destination = pathlib.Path(output_dir)
     output_destination.mkdir(parents=True, exist_ok=True)
-    repository_root = Path(__file__).resolve().parents[2]
+    repository_root = pathlib.Path(__file__).resolve().parents[2]
     selected_revision = code_revision or _resolve_code_revision(repository_root)
     identity = dict(dataset_identity)
     identity.setdefault("target_column", target_column)
     identity.setdefault("dataset_version", "caller-specified")
     fingerprint = _fingerprint_frame(frame, dataset_identity=identity)
 
-    runs: list[dict[str, Any]] = []
+    runs: list[dict[str, typing.Any]] = []
     for seed in seeds:
         prepared = prepare_tabular_classification(
             frame,
@@ -366,7 +366,7 @@ def run_repeated_seed_benchmark(
             deterministic_algorithms=True,
         )
 
-        def model_factory(values: Mapping[str, Any]) -> MLPClassifier:
+        def model_factory(values: collections.abc.Mapping[str, typing.Any]) -> MLPClassifier:
             return MLPClassifier(
                 input_dim=int(values["input_dim"]),
                 num_classes=int(values["num_classes"]),
@@ -374,7 +374,7 @@ def run_repeated_seed_benchmark(
                 dropout=float(values["dropout"]),
             )
 
-        artifact_relative = Path("models") / f"wdbc-mlp-seed-{seed}.pt"
+        artifact_relative = pathlib.Path("models") / f"wdbc-mlp-seed-{seed}.pt"
         result = run_tabular_classification_experiment(
             prepared,
             config,
@@ -424,10 +424,10 @@ def run_repeated_seed_benchmark(
         "target_column": target_column,
         "class_names": [str(value) for value in sorted(frame[target_column].unique())],
     }
-    payload: dict[str, Any] = {
+    payload: dict[str, typing.Any] = {
         "schema_version": 1,
         "benchmark": "repeated-seed-tabular-classification",
-        "created_at_utc": datetime.now(UTC).isoformat(),
+        "created_at_utc": datetime.datetime.now(datetime.UTC).isoformat(),
         "dataset": dataset_info,
         "protocol": {
             "seeds": list(seeds),
@@ -476,7 +476,7 @@ def run_repeated_seed_benchmark(
     return payload
 
 
-def load_breast_cancer_dataset() -> tuple[Any, dict[str, Any]]:
+def load_breast_cancer_dataset() -> tuple[typing.Any, dict[str, typing.Any]]:
     """Load the locally bundled scikit-learn copy of UCI WDBC (no network access)."""
 
     try:
@@ -501,12 +501,12 @@ def load_breast_cancer_dataset() -> tuple[Any, dict[str, Any]]:
     return frame, identity
 
 
-def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
+def _parse_args(argv: collections.abc.Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--output-dir",
-        type=Path,
-        default=Path("artifacts/benchmarks/breast-cancer"),
+        type=pathlib.Path,
+        default=pathlib.Path("artifacts/benchmarks/breast-cancer"),
         help="Directory for JSON/CSV/Markdown results and per-seed model artifacts.",
     )
     parser.add_argument(
@@ -523,7 +523,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def main(argv: Sequence[str] | None = None) -> int:
+def main(argv: collections.abc.Sequence[str] | None = None) -> int:
     args = _parse_args(argv)
     if len(args.seeds) < 5:
         raise SystemExit("use at least five distinct seeds for the full benchmark")
