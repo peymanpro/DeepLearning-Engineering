@@ -264,7 +264,9 @@ class ImageClassificationDataset(Dataset[tuple[Tensor, Tensor]]):
         if not transformed.is_floating_point():
             raise TypeError("transformed image tensor must use a floating-point dtype")
         if transformed.device.type != "cpu":
-            raise ValueError("image transforms must return CPU tensors for DataLoader compatibility")
+            raise ValueError(
+                "image transforms must return CPU tensors for DataLoader compatibility"
+            )
         if transformed.shape[1] < 1 or transformed.shape[2] < 1:
             raise ValueError("transformed image dimensions must be non-empty")
         if not bool(torch.isfinite(transformed).all()):
