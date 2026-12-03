@@ -334,7 +334,13 @@ def _memory_bytes(buffer: ReservoirReplayBuffer | None) -> int:
     if buffer is None:
         return 0
     state = buffer.state_dict()
-    tensors = [*state["features"], *state["targets"]]
+    tensors: list[Tensor] = []
+    for sample in state["features"]:
+        if isinstance(sample, Tensor):
+            tensors.append(sample)
+        else:
+            tensors.extend(sample.values())
+    tensors.extend(state["targets"])
     return sum(int(value.numel() * value.element_size()) for value in tensors)
 
 

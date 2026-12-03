@@ -12,6 +12,8 @@ L_total(theta) = L_current(theta) + (lambda / 2) * sum_i F_i * (theta_i - theta-
 
 The implementation estimates per-example gradients and averages their squares. It intentionally does not square a batch-averaged gradient, which would produce a different estimator. Estimation is more expensive than ordinary batched training; use max_samples to bound the number of examples.
 
+The estimator accepts the training engine's `BatchLike` contract. Existing DataLoaders yielding `(features, targets)` remain supported, and named-input batches such as `({"sequences": padded_sequences, "lengths": valid_lengths}, targets)` are forwarded to the model as keyword arguments. Fisher gradients are still calculated one example at a time; each named input is sliced consistently with its target. The model's per-module training/evaluation modes are restored after estimation.
+
 ## Usage
 
 ```python
