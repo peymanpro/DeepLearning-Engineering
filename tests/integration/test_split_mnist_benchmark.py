@@ -30,25 +30,33 @@ def make_synthetic_mnist() -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, to
         train_images[train_indices, row : row + 8, column : column + 8] = 220
         test_images[test_indices, row : row + 8, column : column + 8] = 220
         train_images[train_indices] = (
-            train_images[train_indices].to(torch.int16)
-            + torch.randint(
-                0,
-                20,
-                (20, 28, 28),
-                generator=generator,
-                dtype=torch.int16,
+            (
+                train_images[train_indices].to(torch.int16)
+                + torch.randint(
+                    0,
+                    20,
+                    (20, 28, 28),
+                    generator=generator,
+                    dtype=torch.int16,
+                )
             )
-        ).clamp(0, 255).to(torch.uint8)
+            .clamp(0, 255)
+            .to(torch.uint8)
+        )
         test_images[test_indices] = (
-            test_images[test_indices].to(torch.int16)
-            + torch.randint(
-                0,
-                20,
-                (10, 28, 28),
-                generator=generator,
-                dtype=torch.int16,
+            (
+                test_images[test_indices].to(torch.int16)
+                + torch.randint(
+                    0,
+                    20,
+                    (10, 28, 28),
+                    generator=generator,
+                    dtype=torch.int16,
+                )
             )
-        ).clamp(0, 255).to(torch.uint8)
+            .clamp(0, 255)
+            .to(torch.uint8)
+        )
 
     return train_images, train_labels, test_images, test_labels
 
@@ -120,9 +128,7 @@ def test_split_mnist_benchmark_trains_naive_replay_and_ewc(tmp_path) -> None:
         assert len(run["accuracy_matrix"]) == 5
         assert all(len(row) == 5 for row in run["accuracy_matrix"])
         assert len(run["baseline_accuracies"]) == 5
-        assert run["average_accuracy"] == pytest.approx(
-            sum(run["final_task_accuracies"]) / 5
-        )
+        assert run["average_accuracy"] == pytest.approx(sum(run["final_task_accuracies"]) / 5)
         assert (tmp_path / run["artifact"]).is_file()
         assert run["training"]["current_samples_processed"] > 0
 
