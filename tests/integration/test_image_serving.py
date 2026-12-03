@@ -38,7 +38,9 @@ def make_app(*, max_image_pixels: int = 4096):
     metadata = {
         "image_preprocessing": transforms.contract.to_dict(),
         "image_preprocessing_sha256": transforms.contract.fingerprint,
-        "weights_identifier": transforms.contract.weights_identifier,
+        "weights_identifier": transforms.contract.weights_identifier.removeprefix(
+            "ResNet18_Weights."
+        ),
     }
     app = create_image_classification_app(
         model,
