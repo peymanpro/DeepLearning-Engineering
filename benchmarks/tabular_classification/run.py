@@ -179,9 +179,7 @@ def _write_outputs(output_dir: pathlib.Path, payload: dict[str, typing.Any]) -> 
     aggregate_accuracy = payload["aggregate"]["test_accuracy"]
     aggregate_loss = payload["aggregate"]["test_loss"]
     ci = aggregate_accuracy["confidence_interval_95"]
-    interval_text = (
-        "not available" if ci is None else f"[{ci['lower']:.4f}, {ci['upper']:.4f}]"
-    )
+    interval_text = "not available" if ci is None else f"[{ci['lower']:.4f}, {ci['upper']:.4f}]"
 
     table_rows = [
         "| Seed | Selected epoch | Validation accuracy | Test accuracy | Test loss | Runtime (s) |",
@@ -190,9 +188,7 @@ def _write_outputs(output_dir: pathlib.Path, payload: dict[str, typing.Any]) -> 
     for run in payload["runs"]:
         table_rows.append(
             "| {seed} | {selected_epoch} | {validation_accuracy:.4f} | "
-            "{test_accuracy:.4f} | {test_loss:.4f} | {duration_seconds:.2f} |".format(
-                **run
-            )
+            "{test_accuracy:.4f} | {test_loss:.4f} | {duration_seconds:.2f} |".format(**run)
         )
 
     report = "\n".join(
