@@ -25,7 +25,8 @@ The current codebase contains a first CPU-oriented engineering slice:
 - A safe, versioned JSON preprocessing bundle that preserves numeric imputation/scaling, categorical vocabularies, feature order, target-label mapping, and dataset provenance inside tabular model artifacts.
 - Configurable PyTorch MLP, GRU/LSTM, and Transformer sequence classifiers, including variable-length padding masks.
 - An optional TorchVision ResNet-18 adapter with ImageNet initialization and frozen-backbone transfer-learning mode.
-- An optional file-backed RGB image pipeline with train-only augmentation, deterministic validation/test/inference transforms, stratified three-way splitting, content fingerprints, and a versioned preprocessing contract aligned with official ResNet-18 weight presets.
+- An optional file-backed RGB image pipeline with train-only augmentation, deterministic validation/test/inference transforms, stratified or caller-group-aware three-way splitting, exact byte-duplicate grouping, content fingerprints, and a versioned preprocessing contract aligned with official ResNet-18 weight presets.
+- Exact duplicate grouping is byte-based rather than perceptual; near-duplicate and domain-specific leakage checks remain the caller’s responsibility.
 - Optional TorchMetrics-backed multiclass classification reports with macro precision/recall/F1, per-class support, confusion matrix, and expected calibration error.
 - A versioned, JSON-serializable experiment configuration and tabular classification runner that seeds the model factory, selects the best validation-loss checkpoint, evaluates the untouched test set once, and writes an inference artifact.
 - Optional MLflow tracking adapter integrated with the experiment runner for scalar parameters, full configuration, runtime/split provenance, epoch metrics, final test metrics, and model artifacts.
