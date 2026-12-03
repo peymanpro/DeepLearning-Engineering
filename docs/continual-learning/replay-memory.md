@@ -7,7 +7,8 @@
 ## Contract
 
 - Capacity must be positive and is a strict upper bound on retained samples.
-- Input features and targets must share their leading batch dimension.
+- Inputs may be one feature tensor or a mapping of named tensors; every input tensor and the targets must share the same leading batch dimension.
+- All retained samples must preserve the same input structure, per-sample shapes, and dtypes.
 - Samples are detached and copied to CPU memory.
 - Feature and target pairs are replaced together.
 - Sampling is without replacement and returns at most the number of retained examples.
