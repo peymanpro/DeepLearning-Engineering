@@ -30,7 +30,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - A versioned, JSON-serializable experiment configuration and tabular classification runner that seeds the model factory, selects the best validation-loss checkpoint, evaluates the untouched test set once, and writes an inference artifact.
 - Optional MLflow tracking adapter integrated with the experiment runner for scalar parameters, full configuration, runtime/split provenance, epoch metrics, final test metrics, and model artifacts.
 - Versioned inference artifacts separated from resumable training checkpoints, with restricted weights-only loading and JSON provenance metadata.
-- Optional FastAPI tensor-classification API with health and batch-prediction endpoints.
+- Optional FastAPI tabular, padded-sequence, and artifact-bound RGB image inference adapters with explicit input, output, and resource-limit contracts.
 - A reusable training/evaluation engine with a backward-compatible typed batch contract for positional tensors or named tensor inputs (for example sequence plus valid lengths), sample-weighted loss, classification accuracy, schedulers, gradient clipping, epoch callbacks, callable loss composition, finite-value guards, sample-weighted gradient accumulation (including incomplete final windows), and mixed precision (CPU/CUDA BF16 and CUDA FP16 with GradScaler).
 - Atomic training checkpoints for model, optimizer, optional scheduler, Python/NumPy/PyTorch RNG states, CUDA RNG states when available, and the training DataLoader generator.
 - A CPU regression test comparing interrupted/resumed training with an uninterrupted run under the same runtime.
