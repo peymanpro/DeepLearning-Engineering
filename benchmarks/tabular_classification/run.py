@@ -180,6 +180,18 @@ def _write_outputs(output_dir: pathlib.Path, payload: dict[str, typing.Any]) -> 
     aggregate_loss = payload["aggregate"]["test_loss"]
     ci = aggregate_accuracy["confidence_interval_95"]
     interval_text = "not available" if ci is None else f"[{ci['lower']:.4f}, {ci['upper']:.4f}]"
+    dataset = payload["dataset"]
+    attribution_parts = [str(dataset["name"])]
+    for field, label in (
+        ("version", "Version"),
+        ("source_url", "Source"),
+        ("doi", "DOI"),
+        ("license", "License"),
+    ):
+        value = dataset.get(field)
+        if value:
+            attribution_parts.append(f"{label}: {value}")
+    attribution = ". ".join(attribution_parts) + "."
 
     table_rows = [
         "| Seed | Selected epoch | Validation accuracy | Test accuracy | Test loss | Runtime (s) |",
