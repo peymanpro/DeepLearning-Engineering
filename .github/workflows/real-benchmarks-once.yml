@@ -1,0 +1,129 @@
+name: One-off Real Benchmark Execution
+
+on:
+  push:
+    branches:
+      - benchmarks/real-runs-2026-12-04
+
+permissions:
+  contents: read
+
+jobs:
+  tabular:
+    name: WDBC repeated-seed benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU-only PyTorch and benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[pytorch,tabular,dev]"
+
+      - name: Record execution environment
+        run: |
+          python --version
+          python -m pip freeze
+          git rev-parse HEAD
+
+      - name: Run real WDBC benchmark
+        run: |
+          python -m benchmarks.tabular_classification.run \
+            --output-dir artifacts/benchmarks/breast-cancer \
+            --seeds 11 22 33 44 55 \
+            --epochs 40 \
+            --batch-size 32 \
+            --device cpu
+
+      - name: Publish WDBC report to job summary
+        if: always()
+        run: |
+          echo "## WDBC repeated-seed benchmark" >> "$GITHUB_STEP_SUMMARY"
+          echo "Code revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/benchmarks/breast-cancer/report.md ]; then
+            cat artifacts/benchmarks/breast-cancer/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was produced; inspect the run logs for the failure." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload WDBC benchmark outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wdbc-real-benchmark
+          path: artifacts/benchmarks/breast-cancer/
+          if-no-files-found: warn
+          retention-days: 14
+
+  split-mnist:
+    name: Split-MNIST five-seed continual-learning benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU-only PyTorch, TorchVision, and benchmark dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "torchvision>=0.22" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[pytorch,vision,dev]"
+
+      - name: Record execution environment
+        run: |
+          python --version
+          python -m pip freeze
+          git rev-parse HEAD
+
+      - name: Run real Split-MNIST benchmark
+        run: |
+          python -m benchmarks.continual_learning.split_mnist \
+            --data-dir data/mnist \
+            --output-dir artifacts/benchmarks/split-mnist \
+            --seeds 11 22 33 44 55 \
+            --epochs-per-task 3 \
+            --batch-size 128 \
+            --replay-capacity 500 \
+            --device cpu
+
+      - name: Publish Split-MNIST report to job summary
+        if: always()
+        run: |
+          echo "## Split-MNIST continual-learning benchmark" >> "$GITHUB_STEP_SUMMARY"
+          echo "Code revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/benchmarks/split-mnist/report.md ]; then
+            cat artifacts/benchmarks/split-mnist/report.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was produced; inspect the run logs for the failure." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload Split-MNIST benchmark outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: split-mnist-real-benchmark
+          path: artifacts/benchmarks/split-mnist/
+          if-no-files-found: warn
+          retention-days: 14
