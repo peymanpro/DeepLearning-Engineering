@@ -10,7 +10,7 @@ import torch
 from torch import Tensor, nn
 from torch.utils.data import DataLoader
 
-from deep_learning_engineering.training.engine import Batch, BatchLike
+from deep_learning_engineering.training.engine import Batch, BatchLike, ModelInputs
 
 _STATE_VERSION = 1
 LossFunction = Callable[[Tensor, Tensor], Tensor]
@@ -117,6 +117,7 @@ class DiagonalEWC:
                     for index in range(batch.targets.shape[0]):
                         if max_samples is not None and sample_count >= max_samples:
                             break
+                        sample_inputs: ModelInputs
                         if isinstance(batch.inputs, Tensor):
                             sample_inputs = batch.inputs[index : index + 1]
                         else:
