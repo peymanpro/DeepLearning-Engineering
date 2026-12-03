@@ -37,6 +37,20 @@ Each `ContinualLearningTask` supplies a unique task identifier and separate PyTo
 
 The optional epoch callback receives the task identifier and epoch record. The runner does not directly implement rehearsal or regularization; compose replay into the loaders and EWC into the Trainer's `training_loss_fn` when running those experiments.
 
+## Implemented class-incremental benchmark: Split-MNIST
+
+The repository also includes the executable benchmark at `benchmarks/continual_learning/split_mnist.py`. It partitions the ten global MNIST classes into five ordered two-class tasks: (0, 1), (2, 3), (4, 5), (6, 7), and (8, 9). Every method uses one shared ten-class output head, preserves the original digit labels, and receives no task identifier at inference. This is a class-incremental protocol.
+
+The benchmark compares:
+
+- **Naive sequential fine-tuning:** train on the current task only.
+- **Reservoir replay:** combine current-task examples with samples retained by uniform Algorithm R reservoir sampling. Replay is not class-balanced and processes additional examples.
+- **Per-task diagonal EWC:** sum separate diagonal empirical-Fisher constraints estimated after completed tasks. The benchmark retains four constraints for the five-task sequence; it does not implement Online EWC.
+
+For each seed, all strategies share the same initialization seed, task partitions/order, model architecture, optimizer, and current-task epoch budget. Replay's extra examples, optimizer steps, memory and EWC Fisher estimation/runtime/memory are reported separately. The official MNIST training partition is split into task-specific training and validation samples. The official test subsets are used only to report initial baselines and the stage-by-task test accuracy matrix; test metrics do not drive optimization, checkpoint selection, or hyperparameter tuning. A validation accuracy matrix is also retained for diagnostics.
+
+The default CLI uses five seeds and three strategies (15 strategy/seed runs), but the full real-data run has not yet been executed as part of the repository's verified evidence. CI runs a small synthetic five-task smoke test only. That test confirms that the harness executes; it is not an MNIST result and supports no claim that one method performs better.
+
 ## Protocol requirements
 
 A score is meaningful only when the experiment records:
@@ -53,4 +67,4 @@ Do not compare continual-learning methods using different task orders, memory bu
 
 ## Current implementation boundary
 
-The package provides matrix-based metrics, a sequential task runner, a bounded reservoir replay buffer, and diagonal empirical-Fisher EWC. EWC estimates per-example gradients for one reference task, stores CPU reference/Fisher tensors, and exposes a callable quadratic penalty for the training objective. The package does not yet include standard benchmark dataset adapters, a replay-aware benchmark harness, class-balanced replay, coreset selection, online EWC consolidation, or controlled comparisons across continual-learning baselines.
+The package provides matrix-based metrics, a generic sequential task runner, a bounded reservoir replay buffer, diagonal empirical-Fisher EWC, and a separate Split-MNIST benchmark harness. EWC estimates per-example gradients for one reference task, stores CPU reference/Fisher tensors, and exposes a callable quadratic penalty for the training objective. The current EWC estimator and replay buffer accept ordinary tensor feature/target pairs; structured named inputs such as `{"sequences": ..., "lengths": ...}` are not yet supported by those two continual-learning components. The benchmark smoke test uses synthetic inputs; real multi-seed MNIST measurements, broader datasets, class-balanced replay, coreset selection, and Online EWC remain outstanding.

@@ -15,11 +15,11 @@ The architecture is incremental: introduce a module or interface when an impleme
 | training | Training/evaluation orchestration and recoverable state | Trainer, epoch metrics, schedulers, gradient clipping, mixed precision, accumulation, and atomic checkpoints |
 | evaluation | Model quality diagnostics | Optional TorchMetrics multiclass classification reports and calibration error |
 | experiments | Versioned run configuration, orchestration, provenance, and tracking | JSON experiment config; tabular classification runner; validation-based model selection; final holdout evaluation; optional MLflow integration |
-| continual_learning | Task sequence evaluation, replay, regularization, and forgetting analysis | Sequential task runner, reservoir replay, diagonal empirical-Fisher EWC, BWT/FWT/average forgetting |
-| serving | Inference artifact and API boundaries | Versioned state-dict model artifacts with embedded tabular preprocessing metadata and optional FastAPI tensor-classification API |
+| continual_learning | Task-sequence evaluation, replay, regularization, and forgetting analysis | Sequential task runner, reservoir replay, diagonal empirical-Fisher EWC, BWT/FWT/average forgetting, and a five-task class-incremental Split-MNIST benchmark harness (real multi-seed results pending) |
+| serving | Inference artifact and API boundaries | Versioned state-dict artifacts with JSON provenance and optional FastAPI adapters for tabular tensors, padded sequences, and artifact-bound RGB images |
 | utils | Shared runtime utilities | Python/NumPy/PyTorch seed initialization |
 
-This table describes implemented components, not general production readiness. The tabular pipeline is a local dense CSV path; the task runner is a basic sequential protocol; the API is an inference adapter without production authentication or observability.
+This table describes implemented components, not general production readiness. The tabular pipeline is a local dense CSV path; image partitions are stratified but not duplicate-/group-aware; the task runner remains a basic sequential protocol, while Split-MNIST has a separate executable benchmark harness whose real multi-seed results are pending. The FastAPI factories are application-level inference adapters, not public production gateways; authentication, request-body enforcement, rate limiting, concurrency controls, and observability remain deployment responsibilities.
 
 ## Dependency direction
 
