@@ -81,7 +81,6 @@ def test_image_split_is_reproducible_stratified_and_disjoint() -> None:
         assert {labels[index] for index in partition} == {0, 1, 2}
 
 
-
 def test_group_aware_image_split_is_reproducible_and_keeps_groups_intact() -> None:
     labels: list[int] = []
     groups: list[str] = []
