@@ -4,7 +4,7 @@ Run from the repository root with:
     python -m benchmarks.tabular_classification.run --output-dir artifacts/breast-cancer
 """
 
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001 - module-qualified stdlib imports are intentional
 
 import argparse
 import collections.abc
@@ -72,7 +72,11 @@ def _resolve_code_revision(repository_root: pathlib.Path) -> str | None:
     return revision or None
 
 
-def _fingerprint_frame(frame: typing.Any, *, dataset_identity: collections.abc.Mapping[str, typing.Any]) -> str:
+def _fingerprint_frame(
+    frame: typing.Any,
+    *,
+    dataset_identity: collections.abc.Mapping[str, typing.Any],
+) -> str:
     """Fingerprint a tabular dataset's canonical rows, columns, and dtypes."""
 
     schema = {
