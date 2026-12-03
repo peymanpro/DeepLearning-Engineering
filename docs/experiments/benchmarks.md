@@ -1,6 +1,6 @@
 # Reproducible Benchmarks
 
-## Current benchmark
+## Tabular classification benchmark
 
 The repository includes an executable repeated-seed tabular classification benchmark using the Breast Cancer Wisconsin (Diagnostic) dataset distributed with scikit-learn.
 
@@ -35,8 +35,28 @@ Results include:
 
 The confidence interval describes variability across the configured random seeds only. It does not account for population sampling uncertainty or model-selection uncertainty. It should be interpreted cautiously when using a small number of seeds.
 
+## Split-MNIST class-incremental benchmark
+
+A second executable benchmark compares naive sequential fine-tuning, uniform Algorithm R reservoir replay, and separate per-task diagonal empirical-Fisher EWC constraints over five MNIST tasks: (0, 1), (2, 3), (4, 5), (6, 7), and (8, 9). It uses global digit labels, one shared ten-class output head, and no task identity at inference. It is a class-incremental experiment, not a task-incremental one.
+
+Run from a repository checkout:
+
+```bash
+python -m pip install -e ".[pytorch,vision,dev]"
+python -m benchmarks.continual_learning.split_mnist \\
+  --data-dir data/mnist \\
+  --output-dir artifacts/benchmarks/split-mnist \\
+  --seeds 11 22 33 44 55 \\
+  --epochs-per-task 3 \\
+  --batch-size 128 \\
+  --replay-capacity 500 \\
+  --device cpu
+```
+
+TorchVision downloads the official MNIST dataset on first run unless it is already cached. Use `--no-download` for offline execution with a populated cache. The default configuration runs five seeds across three strategies (15 strategy/seed runs). Each strategy shares the same initial seed, data partitions, task order, model architecture, optimizer, and current-task epoch budget. Replay uses a fixed-capacity uniform reservoir and processes extra examples; those additional samples and optimizer steps are reported. EWC retains separate Fisher constraints from completed tasks and includes their estimation budget and state size in its report; it is not Online EWC.
+
+The official MNIST test partitions are used for initial baseline and stage-by-task reporting only. Training uses the task-specific training partitions, with separate validation partitions. The benchmark writes `results.json`, `results.csv`, `report.md`, and per-run model artifacts locally; outputs are not committed. CI runs a small synthetic smoke case against the same five-task harness and does not download MNIST.
+
 ## Scope and limitations
 
-This small tabular benchmark demonstrates an end-to-end reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation. It does not establish that the trained model can be used for diagnosis. Benchmark outputs and model artifacts are generated locally and are not committed.
-
-A separate Split-MNIST benchmark is still required before the repository can claim validated class-incremental continual-learning comparisons.
+The tabular benchmark demonstrates a small reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation; it does not establish that the trained model can be used for diagnosis. The Split-MNIST harness demonstrates that the configured methods execute under a documented class-incremental protocol, but Split-MNIST is a small benchmark and cannot establish general continual-learning performance. Real multi-seed measurements for either benchmark have not yet been recorded in the repository. Benchmark outputs and model artifacts are generated locally and are not committed.
