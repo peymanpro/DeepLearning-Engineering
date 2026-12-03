@@ -1,8 +1,8 @@
 """Dataset contracts and optional data-preparation integrations.
 
-The core dataset and DataLoader utilities require PyTorch. Advanced splitting
-and tabular preprocessing are exposed lazily so importing the core API does
-not implicitly install NumPy, pandas, or scikit-learn.
+The core dataset and DataLoader utilities require PyTorch. Advanced splitting,
+tabular preprocessing, and image processing are exposed lazily so importing
+the core API does not implicitly install optional data dependencies.
 """
 
 from __future__ import annotations
@@ -13,6 +13,14 @@ from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.data.loading import DataLoaders, create_classification_loaders
 
 if TYPE_CHECKING:
+    from deep_learning_engineering.data.images import (
+        ImageClassificationDataset,
+        ImageDataLoaders,
+        ImagePartitions,
+        ImagePreprocessingContract,
+        ImageTransformSet,
+        PreparedImageClassification,
+    )
     from deep_learning_engineering.data.preprocessing_bundle import (
         CategoricalFeatureState,
         NumericFeatureState,
@@ -24,14 +32,6 @@ if TYPE_CHECKING:
         SplitStrategy,
     )
     from deep_learning_engineering.data.tabular import PreparedTabularClassification
-    from deep_learning_engineering.data.images import (
-        ImageClassificationDataset,
-        ImageDataLoaders,
-        ImagePartitions,
-        ImagePreprocessingContract,
-        ImageTransformSet,
-        PreparedImageClassification,
-    )
 
 
 _LAZY_EXPORTS = {
@@ -114,14 +114,14 @@ __all__ = [
     "CategoricalFeatureState",
     "DataLoaders",
     "DatasetPartitions",
+    "DatasetSplit",
     "ImageClassificationDataset",
     "ImageDataLoaders",
     "ImagePartitions",
     "ImagePreprocessingContract",
     "ImageTransformSet",
-    "PreparedImageClassification",
-    "DatasetSplit",
     "NumericFeatureState",
+    "PreparedImageClassification",
     "PreparedTabularClassification",
     "SplitStrategy",
     "TensorClassificationDataset",
@@ -130,8 +130,8 @@ __all__ = [
     "create_classification_loaders",
     "load_tabular_classification_csv",
     "prepare_image_classification",
-    "split_image_indices",
     "prepare_tabular_classification",
+    "split_image_indices",
     "split_indices",
     "split_train_validation_test_indices",
 ]
