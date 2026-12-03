@@ -298,6 +298,7 @@ def test_ewc_estimates_fisher_from_named_sequence_inputs() -> None:
         next(model.parameters()).add_(0.1)
     assert ewc.penalty(model).item() > 0.0
 
+
 def test_named_replay_state_round_trips_through_restricted_checkpoint(tmp_path) -> None:
     from deep_learning_engineering.training import load_checkpoint, save_checkpoint
 
