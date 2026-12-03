@@ -75,9 +75,7 @@ class Batch:
         if isinstance(raw_batch, cls):
             return raw_batch
         if not isinstance(raw_batch, (tuple, list)) or len(raw_batch) != 2:
-            raise ValueError(
-                "each batch must be Batch or contain exactly (model_inputs, targets)"
-            )
+            raise ValueError("each batch must be Batch or contain exactly (model_inputs, targets)")
         inputs, targets = raw_batch
         if not isinstance(targets, Tensor):
             raise TypeError("batch targets must be a torch.Tensor")
