@@ -20,7 +20,7 @@ The same MLP and shared ten-class output head are used for every method. Origina
 
 EWC estimates one Fisher constraint after each completed task and retains the constraints separately. This is a multi-constraint diagonal EWC strategy, **not Online EWC consolidation**. During evaluation, the ordinary cross-entropy loss is used without the EWC penalty.
 
-All methods share the same model, initial seed, data partitions, task order, current-task epoch budget, optimizer, and evaluation rules. Replay processes extra examples; those additional samples and its memory budget are reported. The fixed epoch budget is used for model selection, so validation loss is monitored but no test metric selects a checkpoint or changes hyperparameters.
+All methods share the same model, initial seed, data partitions, task order, current-task epoch budget, optimizer, and evaluation rules. Replay processes extra examples; those additional samples and its memory budget are reported. The fixed epoch budget is used for model selection, so validation loss is monitored but no test metric selects a checkpoint or changes hyperparameters.\n\nThe default CLI follows **Protocol A (fixed data partitions)**: task datasets are constructed once with `split_seed=42` and reused across all run seeds and methods. The run seeds change model initialization and training/DataLoader/replay randomness, not the train/validation partition. Results therefore quantify training-seed variability conditional on this one partition, not partition-selection uncertainty. See the [evaluation protocol](../../docs/continual-learning/evaluation-protocol.md#seed-and-partition-protocol) for the full definition.
 
 ## Run
 
