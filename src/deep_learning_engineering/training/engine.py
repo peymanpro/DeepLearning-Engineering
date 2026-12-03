@@ -43,6 +43,7 @@ class Batch:
         if batch_size < 1:
             raise ValueError("batch must contain at least one sample")
 
+        input_tensors: tuple[Tensor, ...]
         if isinstance(self.inputs, Tensor):
             input_tensors = (self.inputs,)
         elif isinstance(self.inputs, Mapping):
