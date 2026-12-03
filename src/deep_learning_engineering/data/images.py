@@ -131,11 +131,7 @@ def build_resnet18_image_transforms(
     selected_weights = None
     if weights is not None:
         try:
-            selected_weights = (
-                ResNet18_Weights.DEFAULT
-                if weights == "DEFAULT"
-                else ResNet18_Weights[weights]
-            )
+            selected_weights = ResNet18_Weights.DEFAULT if weights == "DEFAULT" else ResNet18_Weights[weights]
         except KeyError as error:
             available = ", ".join(member.name for member in ResNet18_Weights)
             raise ValueError(
@@ -147,9 +143,7 @@ def build_resnet18_image_transforms(
         crop_size = _pair(evaluation_preset.crop_size, name="weight crop_size")
         resize_size = _pair(evaluation_preset.resize_size, name="weight resize_size")
         if image_size is not None and _pair(image_size, name="image_size") != crop_size:
-            raise ValueError(
-                "image_size must match the selected pretrained weights' crop size"
-            )
+            raise ValueError("image_size must match the selected pretrained weights' crop size")
         mean = tuple(float(value) for value in evaluation_preset.mean)
         std = tuple(float(value) for value in evaluation_preset.std)
         interpolation = evaluation_preset.interpolation
@@ -337,7 +331,8 @@ def split_image_indices(
         train_end = sample_count - test_count - validation_count
         train_indices.extend(int(value) for value in shuffled[:train_end])
         validation_indices.extend(
-            int(value) for value in shuffled[
+            int(value)
+            for value in shuffled[
                 sample_count - test_count - validation_count : sample_count - test_count
             ]
         )
