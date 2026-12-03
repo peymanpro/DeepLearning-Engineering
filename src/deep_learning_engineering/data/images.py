@@ -156,12 +156,11 @@ def build_resnet18_image_transforms(
         evaluation_transform: Callable[[Any], Tensor] = evaluation_preset
         weights_identifier = f"ResNet18_Weights.{selected_weights.name}"
     else:
-        crop_size = _pair(image_size or 224, name="image_size")
-        resize_length = max(
-            crop_size[0],
-            int(math.ceil(crop_size[0] * (256.0 / 224.0))),
+        crop_size = _pair(224 if image_size is None else image_size, name="image_size")
+        resize_size = (
+            max(crop_size[0], int(math.ceil(crop_size[0] * (256.0 / 224.0)))),
+            max(crop_size[1], int(math.ceil(crop_size[1] * (256.0 / 224.0)))),
         )
-        resize_size = (resize_length, resize_length)
         mean = (0.485, 0.456, 0.406)
         std = (0.229, 0.224, 0.225)
         interpolation = InterpolationMode.BILINEAR
@@ -255,7 +254,7 @@ class ImageClassificationDataset(Dataset[tuple[Tensor, Tensor]]):
             with Image.open(path) as source:
                 image = source.convert("RGB")
                 transformed = self.transform(image)
-        except (OSError, UnidentifiedImageError, ValueError) as error:
+        except (OSError, ValueError) as error:
             raise ValueError(f"unable to load or transform RGB image: {path}") from error
 
         if not isinstance(transformed, Tensor):
@@ -331,7 +330,8 @@ def split_image_indices(
             raise ValueError(
                 f"class {class_id} does not have enough samples for non-empty three-way splits"
             )
-        train_indices.extend(int(value) for value in shuffled[: sample_count - test_count - validation_count])
+        train_end = sample_count - test_count - validation_count
+        train_indices.extend(int(value) for value in shuffled[:train_end])
         validation_indices.extend(
             int(value) for value in shuffled[
                 sample_count - test_count - validation_count : sample_count - test_count
@@ -490,7 +490,10 @@ def prepare_image_classification(
             digest.update(str((stat.st_size, stat.st_mtime_ns, label)).encode("ascii"))
         fingerprint = digest.hexdigest()
 
-    def subset(indices: Sequence[int], transform: Callable[[Any], Tensor]) -> ImageClassificationDataset:
+    def subset(
+        indices: Sequence[int],
+        transform: Callable[[Any], Tensor],
+    ) -> ImageClassificationDataset:
         return ImageClassificationDataset(
             [paths[index] for index in indices],
             [label_values[index] for index in indices],
