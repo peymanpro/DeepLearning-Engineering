@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw  # noqa: E402
 from deep_learning_engineering.data.images import (  # noqa: E402
     ImageClassificationDataset,
     build_resnet18_image_transforms,
+    find_exact_duplicate_groups,
     prepare_image_classification,
     split_image_indices,
 )
@@ -76,6 +77,130 @@ def test_image_split_is_reproducible_stratified_and_disjoint() -> None:
     assert train | validation | test == set(range(len(labels)))
     for partition in (first.train_indices, first.validation_indices, first.test_indices):
         assert {labels[index] for index in partition} == {0, 1, 2}
+
+
+
+def test_group_aware_image_split_is_reproducible_and_keeps_groups_intact() -> None:
+    labels: list[int] = []
+    groups: list[str] = []
+    for class_id in range(3):
+        for group_index in range(6):
+            labels.extend((class_id, class_id))
+            groups.extend((f"{class_id}-{group_index}", f"{class_id}-{group_index}"))
+
+    first = split_image_indices(
+        labels,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=17,
+        groups=groups,
+    )
+    second = split_image_indices(
+        labels,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=17,
+        groups=groups,
+    )
+
+    assert first == second
+    partitions = (first.train_indices, first.validation_indices, first.test_indices)
+    group_partition: dict[str, int] = {}
+    for partition_index, indices in enumerate(partitions):
+        assert {labels[index] for index in indices} == {0, 1, 2}
+        for index in indices:
+            group_id = groups[index]
+            previous = group_partition.setdefault(group_id, partition_index)
+            assert previous == partition_index
+
+
+def test_group_aware_image_split_rejects_insufficient_class_group_coverage() -> None:
+    labels = [0, 0, 0, 0, 1, 1, 1, 1, 1, 1]
+    groups = ["a", "a", "b", "b", "c", "c", "d", "d", "e", "e"]
+
+    with pytest.raises(ValueError, match="at least three distinct groups"):
+        split_image_indices(labels, groups=groups)
+
+
+def test_group_aware_image_split_rejects_missing_or_unhashable_group_ids() -> None:
+    labels = [0, 0, 1, 1, 0, 1]
+
+    with pytest.raises(ValueError, match="must not be null"):
+        split_image_indices(labels, groups=["a", "a", None, "b", "c", "d"])
+
+    with pytest.raises(ValueError, match="must be hashable"):
+        split_image_indices(labels, groups=["a", "a", [], "b", "c", "d"])
+
+
+def test_exact_duplicate_detector_returns_source_index_groups(tmp_path) -> None:
+    first = tmp_path / "first.png"
+    duplicate = tmp_path / "duplicate.png"
+    different = tmp_path / "different.png"
+    first.write_bytes(b"identical image bytes")
+    duplicate.write_bytes(b"identical image bytes")
+    different.write_bytes(b"different image bytes")
+
+    assert find_exact_duplicate_groups([first, duplicate, different]) == ((0, 1),)
+
+
+def test_prepare_image_pipeline_keeps_exact_duplicates_and_caller_groups_together(tmp_path) -> None:
+    image_paths, labels = make_rgb_images(tmp_path)
+    duplicate_path = tmp_path / "exact-copy.png"
+    duplicate_path.write_bytes(Path(image_paths[0]).read_bytes())
+    image_paths.append(str(duplicate_path))
+    labels.append(labels[0])
+
+    group_ids = [f"subject-{index}" for index in range(len(image_paths))]
+    group_ids[0] = group_ids[1]
+    group_ids[-1] = "different-subject"
+
+    transform_set = build_resnet18_image_transforms(
+        weights=None,
+        image_size=32,
+        augment=False,
+    )
+    prepared = prepare_image_classification(
+        image_paths,
+        labels,
+        transforms=transform_set,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        split_seed=23,
+        groups=group_ids,
+        prevent_exact_duplicates=True,
+    )
+
+    partition_by_index: dict[int, str] = {}
+    for name, indices in (
+        ("train", prepared.split.train_indices),
+        ("validation", prepared.split.validation_indices),
+        ("test", prepared.split.test_indices),
+    ):
+        partition_by_index.update({index: name for index in indices})
+
+    assert partition_by_index[0] == partition_by_index[1]
+    assert partition_by_index[0] == partition_by_index[len(image_paths) - 1]
+
+
+def test_prepare_image_pipeline_rejects_exact_duplicates_with_conflicting_labels(tmp_path) -> None:
+    image_paths, labels = make_rgb_images(tmp_path)
+    duplicate_path = tmp_path / "conflicting-label-copy.png"
+    duplicate_path.write_bytes(Path(image_paths[0]).read_bytes())
+    image_paths.append(str(duplicate_path))
+    labels.append(1 if labels[0] == 0 else 0)
+
+    transform_set = build_resnet18_image_transforms(
+        weights=None,
+        image_size=32,
+        augment=False,
+    )
+    with pytest.raises(ValueError, match="conflicting class labels"):
+        prepare_image_classification(
+            image_paths,
+            labels,
+            transforms=transform_set,
+            prevent_exact_duplicates=True,
+        )
 
 
 def test_image_pipeline_uses_rgb_chw_and_deterministic_evaluation_transforms(tmp_path) -> None:
