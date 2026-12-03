@@ -10,9 +10,10 @@ import torch
 from torch import Tensor, nn
 from torch.utils.data import DataLoader
 
+from deep_learning_engineering.training.engine import Batch, BatchLike
+
 _STATE_VERSION = 1
 LossFunction = Callable[[Tensor, Tensor], Tensor]
-Batch = tuple[Tensor, Tensor]
 
 
 class DiagonalEWC:
@@ -63,7 +64,7 @@ class DiagonalEWC:
     def estimate(
         cls,
         model: nn.Module,
-        data_loader: DataLoader[Batch],
+        data_loader: DataLoader[BatchLike],
         loss_fn: LossFunction,
         *,
         strength: float = 1.0,
@@ -111,18 +112,24 @@ class DiagonalEWC:
         sample_count = 0
         try:
             with torch.enable_grad():
-                for features, targets in data_loader:
-                    if features.shape[0] != targets.shape[0]:
-                        raise ValueError(
-                            "features and targets must contain the same number of samples"
-                        )
-                    for index in range(features.shape[0]):
+                for raw_batch in data_loader:
+                    batch = Batch.from_data_loader_output(raw_batch).to(target_device)
+                    for index in range(batch.targets.shape[0]):
                         if max_samples is not None and sample_count >= max_samples:
                             break
-                        sample_features = features[index : index + 1].to(target_device)
-                        sample_targets = targets[index : index + 1].to(target_device)
-                        logits = model(sample_features)
-                        sample_loss = loss_fn(logits, sample_targets)
+                        if isinstance(batch.inputs, Tensor):
+                            sample_inputs = batch.inputs[index : index + 1]
+                        else:
+                            sample_inputs = {
+                                name: value[index : index + 1]
+                                for name, value in batch.inputs.items()
+                            }
+                        sample_batch = Batch(
+                            inputs=sample_inputs,
+                            targets=batch.targets[index : index + 1],
+                        )
+                        logits = sample_batch.call_model(model)
+                        sample_loss = loss_fn(logits, sample_batch.targets)
                         if sample_loss.ndim != 0:
                             raise ValueError("loss_fn must return a scalar per-sample loss")
                         if not bool(torch.isfinite(sample_loss)):
