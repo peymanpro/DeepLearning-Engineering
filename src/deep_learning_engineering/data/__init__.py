@@ -24,9 +24,41 @@ if TYPE_CHECKING:
         SplitStrategy,
     )
     from deep_learning_engineering.data.tabular import PreparedTabularClassification
+    from deep_learning_engineering.data.images import (
+        ImageClassificationDataset,
+        ImageDataLoaders,
+        ImagePartitions,
+        ImagePreprocessingContract,
+        ImageTransformSet,
+        PreparedImageClassification,
+    )
 
 
 _LAZY_EXPORTS = {
+    "ImageClassificationDataset": (
+        "deep_learning_engineering.data.images",
+        "ImageClassificationDataset",
+    ),
+    "ImageDataLoaders": ("deep_learning_engineering.data.images", "ImageDataLoaders"),
+    "ImagePartitions": ("deep_learning_engineering.data.images", "ImagePartitions"),
+    "ImagePreprocessingContract": (
+        "deep_learning_engineering.data.images",
+        "ImagePreprocessingContract",
+    ),
+    "ImageTransformSet": ("deep_learning_engineering.data.images", "ImageTransformSet"),
+    "PreparedImageClassification": (
+        "deep_learning_engineering.data.images",
+        "PreparedImageClassification",
+    ),
+    "build_resnet18_image_transforms": (
+        "deep_learning_engineering.data.images",
+        "build_resnet18_image_transforms",
+    ),
+    "prepare_image_classification": (
+        "deep_learning_engineering.data.images",
+        "prepare_image_classification",
+    ),
+    "split_image_indices": ("deep_learning_engineering.data.images", "split_image_indices"),
     "CategoricalFeatureState": (
         "deep_learning_engineering.data.preprocessing_bundle",
         "CategoricalFeatureState",
@@ -82,14 +114,23 @@ __all__ = [
     "CategoricalFeatureState",
     "DataLoaders",
     "DatasetPartitions",
+    "ImageClassificationDataset",
+    "ImageDataLoaders",
+    "ImagePartitions",
+    "ImagePreprocessingContract",
+    "ImageTransformSet",
+    "PreparedImageClassification",
     "DatasetSplit",
     "NumericFeatureState",
     "PreparedTabularClassification",
     "SplitStrategy",
     "TensorClassificationDataset",
     "TabularPreprocessingBundle",
+    "build_resnet18_image_transforms",
     "create_classification_loaders",
     "load_tabular_classification_csv",
+    "prepare_image_classification",
+    "split_image_indices",
     "prepare_tabular_classification",
     "split_indices",
     "split_train_validation_test_indices",
