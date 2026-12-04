@@ -304,8 +304,7 @@ def _validation_matrix_metrics(
         for task in range(task_count - 1)
     ]
     backward_transfer = [
-        final_values[task] - observed_accuracy(task, task)
-        for task in range(task_count - 1)
+        final_values[task] - observed_accuracy(task, task) for task in range(task_count - 1)
     ]
     return {
         "final_task_validation_accuracies": final_values,
