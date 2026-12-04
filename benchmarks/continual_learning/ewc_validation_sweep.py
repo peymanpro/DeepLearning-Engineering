@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Sequence
+from numbers import Integral
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -302,14 +303,20 @@ def _validation_matrix_metrics(
                 normalized_row.append(float(value))
         normalized.append(normalized_row)
 
-    final_values = [float(value) for value in normalized[-1]]
+    def observed_accuracy(stage: int, task: int) -> float:
+        value = normalized[stage][task]
+        if value is None:
+            raise ValueError("required validation matrix entry was not observed")
+        return value
+
+    final_values = [observed_accuracy(task_count - 1, task) for task in range(task_count)]
     forgetting = [
-        max(float(normalized[stage][task]) for stage in range(task, task_count))
+        max(observed_accuracy(stage, task) for stage in range(task, task_count))
         - final_values[task]
         for task in range(task_count - 1)
     ]
     backward_transfer = [
-        final_values[task] - float(normalized[task][task])
+        final_values[task] - observed_accuracy(task, task)
         for task in range(task_count - 1)
     ]
     return {
@@ -832,7 +839,10 @@ def run_ewc_validation_sweep(
         raise ValueError("EWC strengths must be finite and non-negative")
     if not fisher_budgets or len(set(fisher_budgets)) != len(fisher_budgets):
         raise ValueError("fisher_budgets must contain unique values")
-    if any(isinstance(value, bool) or value < 1 for value in fisher_budgets):
+    if any(
+        isinstance(value, bool) or not isinstance(value, Integral) or value < 1
+        for value in fisher_budgets
+    ):
         raise ValueError("Fisher budgets must be positive integers")
     if epochs_per_task < 1 or batch_size < 1:
         raise ValueError("epochs_per_task and batch_size must be positive")
