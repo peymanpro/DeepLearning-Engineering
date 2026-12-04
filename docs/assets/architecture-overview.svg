@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="420" viewBox="0 0 1100 420" role="img" aria-labelledby="title desc">
+  <title id="title">Deep Learning Engineering architecture map</title>
+  <desc id="desc">A high-level map of supported model families and the engineering lifecycle around them.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#101827"/><stop offset="1" stop-color="#172b3d"/></linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#38bdf8"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+    <style>
+      text{font-family:Inter,Segoe UI,Arial,sans-serif;fill:#e5eef8}
+      .muted{fill:#a9bbce;font-size:14px}
+      .title{font-size:25px;font-weight:700}
+      .head{font-size:17px;font-weight:650}
+      .box{fill:#1e3348;stroke:#45627d;stroke-width:1.4}
+      .tag{fill:#123d39;stroke:#2dd4bf;stroke-width:1}
+      .tagtext{fill:#99f6e4;font-size:12px;font-weight:600}
+      .flow{stroke:url(#accent);stroke-width:3;fill:none;stroke-linecap:round;stroke-dasharray:9 8;animation:flow 3s linear infinite}
+      .pulse{fill:#7dd3fc;animation:pulse 2s ease-in-out infinite}
+      @keyframes flow{to{stroke-dashoffset:-34}}
+      @keyframes pulse{0%,100%{opacity:.35;r:4}50%{opacity:1;r:7}}
+    </style>
+  </defs>
+  <rect width="1100" height="420" rx="22" fill="url(#bg)"/>
+  <text x="42" y="48" class="title">Deep Learning Engineering</text>
+  <text x="42" y="75" class="muted">Model architectures inside a reproducible engineering lifecycle</text>
+  <rect x="42" y="112" width="190" height="74" rx="13" class="box"/>
+  <text x="137" y="143" text-anchor="middle" class="head">Data pipeline</text>
+  <text x="137" y="165" text-anchor="middle" class="muted">contracts · splits · loading</text>
+  <path d="M232 149 H282" class="flow"/><circle cx="257" cy="149" class="pulse"/>
+  <rect x="282" y="101" width="536" height="225" rx="16" fill="#14283b" stroke="#45627d" stroke-width="1.4"/>
+  <text x="550" y="132" text-anchor="middle" class="head">Model families</text>
+  <g>
+    <rect x="306" y="151" width="146" height="67" rx="10" class="box"/>
+    <text x="379" y="179" text-anchor="middle" class="head">MLP</text><text x="379" y="199" text-anchor="middle" class="muted">tabular</text>
+    <rect x="466" y="151" width="146" height="67" rx="10" class="box"/>
+    <text x="539" y="179" text-anchor="middle" class="head">GRU / LSTM</text><text x="539" y="199" text-anchor="middle" class="muted">sequences</text>
+    <rect x="626" y="151" width="168" height="67" rx="10" class="box"/>
+    <text x="710" y="179" text-anchor="middle" class="head">Transformer</text><text x="710" y="199" text-anchor="middle" class="muted">sequences</text>
+    <rect x="386" y="238" width="328" height="63" rx="10" class="box"/>
+    <text x="550" y="265" text-anchor="middle" class="head">ResNet-18 adapter</text><text x="550" y="285" text-anchor="middle" class="muted">RGB images · transfer learning</text>
+  </g>
+  <path d="M818 149 H868" class="flow"/><circle cx="843" cy="149" class="pulse"/>
+  <rect x="868" y="112" width="190" height="74" rx="13" class="box"/>
+  <text x="963" y="143" text-anchor="middle" class="head">Training &amp; evaluation</text>
+  <text x="963" y="165" text-anchor="middle" class="muted">metrics · checkpoints</text>
+  <path d="M963 186 V231" class="flow"/><circle cx="963" cy="208" class="pulse"/>
+  <rect x="868" y="231" width="190" height="74" rx="13" class="box"/>
+  <text x="963" y="262" text-anchor="middle" class="head">Artifacts &amp; serving</text>
+  <text x="963" y="284" text-anchor="middle" class="muted">versioned · FastAPI</text>
+  <rect x="42" y="236" width="190" height="69" rx="12" class="tag"/>
+  <text x="137" y="264" text-anchor="middle" class="tagtext">Reproducibility</text>
+  <text x="137" y="285" text-anchor="middle" class="tagtext">RNG · recovery</text>
+  <text x="42" y="370" class="muted">Conceptual overview — implementation and experiment status are documented separately.</text>
+</svg>
