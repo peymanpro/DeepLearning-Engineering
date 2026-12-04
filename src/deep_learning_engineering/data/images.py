@@ -288,7 +288,7 @@ class ImagePartitions:
     test_indices: tuple[int, ...]
 
 
-def _normalize_image_labels(labels: Sequence[int]) -> tuple[int, ...]:
+def _normalize_image_labels(labels: Sequence[object]) -> tuple[int, ...]:
     """Validate non-negative integral labels and normalize them to Python ints.
 
     NumPy integer scalars are accepted so callers can pass labels produced by
@@ -298,9 +298,12 @@ def _normalize_image_labels(labels: Sequence[int]) -> tuple[int, ...]:
 
     normalized: list[int] = []
     for label in labels:
-        if isinstance(label, bool) or not isinstance(label, Integral) or label < 0:
+        if isinstance(label, bool) or not isinstance(label, Integral):
             raise ValueError("image labels must be non-negative integers")
-        normalized.append(int(label))
+        normalized_label = int(label)
+        if normalized_label < 0:
+            raise ValueError("image labels must be non-negative integers")
+        normalized.append(normalized_label)
     return tuple(normalized)
 
 
