@@ -497,9 +497,7 @@ def _run_trial(
     validation_metrics = _validation_matrix_metrics(validation_matrix)
     runtime_seconds = time.perf_counter() - started_at
     probes = [
-        entry["gradient_probe"]
-        for entry in epoch_history
-        if entry["gradient_probe"] is not None
+        entry["gradient_probe"] for entry in epoch_history if entry["gradient_probe"] is not None
     ]
     penalty_ratios = [
         float(entry["penalty_to_task_loss_ratio"])
@@ -622,9 +620,7 @@ def _run_reference_strategy(
             active_dataset,
             batch_size=batch_size,
             shuffle=True,
-            seed=seed
-            + (100_000 if strategy == "naive" else 300_000)
-            + task.task_index,
+            seed=seed + (100_000 if strategy == "naive" else 300_000) + task.task_index,
         )
         epoch_records: list[dict[str, Any]] = []
         for epoch in range(1, epochs_per_task + 1):
@@ -834,9 +830,7 @@ def _write_results(
             "average_validation_forgetting": _aggregate_metric(
                 [float(run["average_validation_forgetting"]) for run in group]
             ),
-            "runtime_seconds": _aggregate_metric(
-                [float(run["runtime_seconds"]) for run in group]
-            ),
+            "runtime_seconds": _aggregate_metric([float(run["runtime_seconds"]) for run in group]),
             "total_samples_processed": _aggregate_metric(
                 [float(run["training"]["total_samples_processed"]) for run in group]
             ),
@@ -899,9 +893,7 @@ def _write_results(
                     "seed": run["seed"],
                     "ewc_strength": run["ewc_strength"],
                     "fisher_max_samples_per_task": run["fisher_max_samples_per_task"],
-                    "final_average_validation_accuracy": run[
-                        "final_average_validation_accuracy"
-                    ],
+                    "final_average_validation_accuracy": run["final_average_validation_accuracy"],
                     "average_validation_forgetting": run["average_validation_forgetting"],
                     "validation_backward_transfer": run["validation_backward_transfer"],
                     "mean_penalty_to_task_loss_ratio": run["diagnostics"][
@@ -923,9 +915,7 @@ def _write_results(
                     "seed": run["seed"],
                     "ewc_strength": "",
                     "fisher_max_samples_per_task": "",
-                    "final_average_validation_accuracy": run[
-                        "final_average_validation_accuracy"
-                    ],
+                    "final_average_validation_accuracy": run["final_average_validation_accuracy"],
                     "average_validation_forgetting": run["average_validation_forgetting"],
                     "validation_backward_transfer": run["validation_backward_transfer"],
                     "mean_penalty_to_task_loss_ratio": "",
@@ -1012,12 +1002,8 @@ def _write_results(
     )
     for method in ("naive", "replay"):
         comparison = paired_comparisons[method]
-        accuracy = comparison[
-            "final_average_validation_accuracy_difference_ewc_minus_reference"
-        ]
-        forgetting = comparison[
-            "average_validation_forgetting_difference_ewc_minus_reference"
-        ]
+        accuracy = comparison["final_average_validation_accuracy_difference_ewc_minus_reference"]
+        forgetting = comparison["average_validation_forgetting_difference_ewc_minus_reference"]
         accuracy_sd = accuracy["sample_standard_deviation"]
         forgetting_sd = forgetting["sample_standard_deviation"]
         accuracy_sd_text = 0.0 if accuracy_sd is None else accuracy_sd * 100.0
