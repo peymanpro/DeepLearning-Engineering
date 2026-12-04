@@ -216,9 +216,7 @@ def _gradient_probe(
     for task_gradient, penalty_gradient in zip(task_gradients, penalty_gradients, strict=True):
         if task_gradient is not None and penalty_gradient is not None:
             dot_product += float(
-                (task_gradient.detach().double() * penalty_gradient.detach().double())
-                .sum()
-                .item()
+                (task_gradient.detach().double() * penalty_gradient.detach().double()).sum().item()
             )
     cosine = (
         dot_product / (task_norm * penalty_norm)
