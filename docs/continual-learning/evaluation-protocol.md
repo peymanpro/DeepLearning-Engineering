@@ -69,7 +69,7 @@ The EWC diagnostic and sweep harness at benchmarks/continual_learning/ewc_valida
 - Derive the five task-specific train/validation partitions from that training source with fixed split_seed=42.
 - Do not load, inspect, score, or report the official MNIST test partition during the sweep.
 - Train model weights and estimate Fisher only from the current task training partition.
-- After completing task i, evaluate validation only for tasks 1 through i. Future-task validation partitions remain unaccessed until their task has been trained.
+- After completing task i, evaluate validation only for tasks 1 through i. Future-task validation scores are not computed or used before their task has been trained. The task-specific validation datasets are constructed from the training source up front, but the sweep does not evaluate them early or use them for selection.
 - Use a fixed epoch budget for every candidate. Do not select epochs, stop early, or checkpoint-select using validation.
 
 ### Paired candidate comparison and selection
