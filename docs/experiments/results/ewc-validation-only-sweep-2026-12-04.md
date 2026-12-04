@@ -31,7 +31,7 @@ The diagnostic probes show that the selected EWC penalty was not numerically abs
 | EWC grid | Strengths 0, 1, 10, 100 × Fisher budgets 256, 1024 |
 | Execution count | 40 EWC candidates + 5 Naive + 5 Replay = 50 runs |
 
-All configurations used the same fixed task partitions, task order, model architecture, optimizer and run seeds. The EWC grid contains eight configurations, each evaluated with all five seeds. The Naive and Replay references were run once per seed.
+All configurations used the same fixed task partitions, task order, model architecture, optimizer and run seeds. The EWC grid contains eight configurations, each evaluated with all five seeds. The Naive and Replay references were run once per seed. EWC is diagonal empirical-Fisher with four separately retained per-task constraints (not Online EWC); Replay is uniform Algorithm R reservoir sampling (not class-balanced replay).
 
 The task-specific train/validation subsets are derived from the training source before the sweep. However, **future-task validation scores are not computed or used until that task has been trained**. Training weights and Fisher estimates use only the current task's training partition. Each candidate uses a fixed epoch budget; there is no validation-based early stopping or checkpoint selection.
 
@@ -51,6 +51,8 @@ Each cell is mean ± sample standard deviation across five seeds. Accuracy and f
 | 100 | 1024 | 19.668% ± 0.073 pp | 99.189% ± 0.053 pp | 8.358 s |
 
 The selected configuration's 95% two-sided Student-t interval (df=4) for final average validation accuracy is **[19.649%, 19.829%]**. Its corresponding interval for average forgetting is **[99.163%, 99.225%]**. The interval quantifies run-seed variability conditional on the fixed partition; it does not account for partition uncertainty or the optimism introduced by selecting the best of eight configurations on these same validation outcomes.
+
+A compact, permanent, ten-row aggregate file is available at [EWC validation sweep summary CSV](ewc-validation-only-sweep-summary.csv). The full per-seed and per-epoch JSON/CSV outputs are retained in the linked Actions artifact.
 
 ## Validation-only reference strategies
 
