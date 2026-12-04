@@ -8,6 +8,10 @@ on:
       - benchmarks/continual_learning/ewc_validation_sweep.py
       - .github/workflows/ewc-validation-sweep-once.yml
 
+concurrency:
+  group: ewc-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
