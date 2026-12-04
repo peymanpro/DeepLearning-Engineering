@@ -946,7 +946,7 @@ def _write_results(
         "- Only the official MNIST training partition was loaded.",
         "- No official test images or labels were loaded or evaluated.",
         "- Task partitions and task order were fixed across all candidates.",
-        "- Future-task validation partitions were not read until their task was trained.",
+        "- Future-task validation scores were not computed or used until their task was trained.",
         "- All candidates used the same fixed epoch budget; no early stopping was performed.",
         "- Every candidate and every seed is retained in results.json.",
         "",
