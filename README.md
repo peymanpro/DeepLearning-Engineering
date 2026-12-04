@@ -102,4 +102,6 @@ Not yet implemented: large-scale streaming ingestion; perceptual/near-duplicate 
 
 ## License
 
-No license has been selected yet. Until one is added, the repository should not be treated as granting permission to reuse, modify, or redistribute its contents.
+This project is licensed under the **MIT License**. See [LICENSE](LICENSE) for the full text.
+
+Copyright (c) 2026 Peyman Salimi.
