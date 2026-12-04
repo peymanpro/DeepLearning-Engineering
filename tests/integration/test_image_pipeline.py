@@ -95,9 +95,8 @@ def test_image_pipeline_accepts_numpy_integer_labels(tmp_path) -> None:
     assert set(split.train_indices).isdisjoint(split.validation_indices)
     assert set(split.train_indices).isdisjoint(split.test_indices)
     assert set(split.validation_indices).isdisjoint(split.test_indices)
-    assert set(split.train_indices) | set(split.validation_indices) | set(split.test_indices) == set(
-        range(len(image_paths))
-    )
+    all_indices = set(split.train_indices) | set(split.validation_indices) | set(split.test_indices)
+    assert all_indices == set(range(len(image_paths)))
 
     transform_set = build_resnet18_image_transforms(
         weights=None,

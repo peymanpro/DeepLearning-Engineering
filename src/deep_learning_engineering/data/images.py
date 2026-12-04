@@ -5,8 +5,8 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Callable, Hashable, Sequence
-from numbers import Integral
 from dataclasses import dataclass
+from numbers import Integral
 from pathlib import Path
 from typing import Any
 
