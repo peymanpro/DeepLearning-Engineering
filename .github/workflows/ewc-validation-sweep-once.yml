@@ -4,14 +4,17 @@ on:
   push:
     branches:
       - experiments/ewc-validation-sweep-2026-12-04
+      - experiments/ewc-validation-sweep-final-2026-12-04
     paths:
       - benchmarks/continual_learning/ewc_validation_sweep.py
+      - tests/unit/test_ewc_validation_sweep.py
       - .github/workflows/ewc-validation-sweep-once.yml
   pull_request:
     branches:
       - main
     paths:
       - benchmarks/continual_learning/ewc_validation_sweep.py
+      - tests/unit/test_ewc_validation_sweep.py
       - .github/workflows/ewc-validation-sweep-once.yml
 
 concurrency:
