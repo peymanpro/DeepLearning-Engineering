@@ -102,12 +102,8 @@ def test_paired_comparison_uses_same_seed_and_reports_ewc_minus_reference() -> N
         reference_method="naive",
     )
 
-    accuracy = comparison[
-        "final_average_validation_accuracy_difference_ewc_minus_reference"
-    ]
-    forgetting = comparison[
-        "average_validation_forgetting_difference_ewc_minus_reference"
-    ]
+    accuracy = comparison["final_average_validation_accuracy_difference_ewc_minus_reference"]
+    forgetting = comparison["average_validation_forgetting_difference_ewc_minus_reference"]
     assert comparison["seeds"] == [11, 22]
     assert accuracy["per_seed"] == pytest.approx({11: 0.10, 22: 0.10})
     assert accuracy["mean"] == pytest.approx(0.10)
