@@ -1,12 +1,6 @@
 name: One-off EWC Validation-Only Sweep
 
 on:
-  push:
-    branches:
-      - experiments/ewc-validation-sweep-2026-12-04
-    paths:
-      - benchmarks/continual_learning/ewc_validation_sweep.py
-      - .github/workflows/ewc-validation-sweep-once.yml
   pull_request:
     branches:
       - main
