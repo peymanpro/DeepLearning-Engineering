@@ -467,7 +467,7 @@ def _run_trial(
             fisher_loader = _make_loader(
                 task.train_dataset,
                 batch_size=batch_size,
-                shuffle=False,
+                shuffle=True,
                 seed=seed + 600_000 + task.task_index,
             )
             fisher_started = time.perf_counter()
