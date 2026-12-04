@@ -84,6 +84,24 @@ The validation accuracy matrix is lower triangular: a cell for a future task at 
 
 Protocol B is an exploratory hyperparameter study on the same MNIST training source as the earlier Split-MNIST experiment. The previously published test results have already been inspected, so this sweep is not an independent confirmation of those results. Do not use the published test numbers as a selection criterion, and do not claim independent test confirmation from Protocol B. Confirmatory claims require a distinct untouched dataset or benchmark.
 
+### Measured Protocol B outcome (2026-12-04)
+
+The completed sweep evaluated 40 EWC candidates (four strengths × two Fisher budgets × five seeds) and ten paired reference runs. The predeclared selection rule chose diagonal empirical-Fisher EWC with strength 10 and 256 Fisher samples per completed task.
+
+| Method | Final average validation accuracy | Average validation forgetting |
+|---|---:|---:|
+| Selected EWC (10, 256) | 19.739% ± 0.073 pp | 99.194% ± 0.025 pp |
+| Naive | 19.664% ± 0.053 pp | 99.190% ± 0.020 pp |
+| Algorithm R Replay | 58.712% ± 3.633 pp | 50.333% ± 4.503 pp |
+
+The selected EWC run ended at 0% validation accuracy on Tasks 1–4, despite 98.695% on Task 5. Its paired accuracy delta against Naive was +0.075 pp; its paired forgetting delta was +0.004 pp (slightly worse), with a 95% paired Student-t interval that crosses zero for forgetting. Replay retained meaningful accuracy on earlier tasks and was much stronger overall.
+
+For the selected EWC candidate, the penalty/task-loss ratio averaged 0.696 and the EWC/task-gradient-norm ratio averaged 0.549. This indicates a non-zero regularization signal in the measured first-batch-per-epoch probes, but it did not produce retention in this configuration. Four separate per-task Fisher constraints occupied 7.18 MiB of tensor payload; this excludes process RSS and Python overhead.
+
+See the [full measured report](../experiments/results/ewc-validation-only-sweep-2026-12-04.md) and [aggregate CSV](../experiments/results/ewc-validation-only-sweep-summary.csv). The [Sweep #33 artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47244392475) contains the detailed per-run/per-epoch JSON and is retained through 2026-12-18 01:39:30 UTC.
+
+The selected configuration and paired comparisons use the same five-seed validation outcomes; selection therefore introduces optimism. Treat this as a scoped negative result for the tested MLP, task order, optimizer, budget, diagonal Fisher estimator and per-task-constraint policy—not a general verdict on EWC. Independent confirmation requires a separate untouched dataset or benchmark.
+
 ## Protocol requirements
 
 A score is meaningful only when the experiment records:
