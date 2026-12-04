@@ -78,6 +78,12 @@ The real five-seed benchmark completed all 15 strategy/seed runs on the official
 
 The values are means ± sample standard deviations across five seeds. The detailed report provides the full matrices, per-seed measurements, confidence intervals, provenance, and memory/compute accounting: [Split-MNIST five-seed results](../../docs/experiments/results/split-mnist-five-seed-2026-12-04.md). The executed workflow is [47228151574](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47228151574).
 
+## Validation-only EWC diagnostics
+
+The repository includes a separate exploratory EWC sweep at benchmarks/continual_learning/ewc_validation_sweep.py. It uses only the official MNIST training partition and never loads the official test split. It measures the task-loss and scaled EWC-penalty components, their ratios, separate gradient norms, Fisher distributions, Fisher-estimation runtime, and EWC memory. The default grid crosses four strengths (0, 1, 10, 100) with two Fisher budgets (256, 1024) over five run seeds.
+
+The selection rule is fixed before execution: maximize mean final average validation accuracy, then use lower validation forgetting and runtime as tie-breaks. Future-task validation is not accessed before its task is trained. This study is exploratory and is not an independent confirmation of the previously published test results.
+
 ## Scientific limitations
 
 Split-MNIST is one small benchmark and does not establish general continual-learning performance. The MLP is an intentionally modest baseline. Diagonal EWC ignores parameter correlations and depends on a finite-sample Fisher estimate. Reservoir replay is uniform over the observed stream and does not enforce class-balanced memory. Replay processes more examples than the naive and EWC strategies, and that difference is reported explicitly.

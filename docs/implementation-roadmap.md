@@ -10,7 +10,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add development dependencies and pytest, Ruff, and mypy configuration.
 - [x] Add a typed, importable package and package smoke tests.
 - [x] Add CI for the Python compatibility matrix and CPU-PyTorch integration.
-- [x] Verify the framework-independent CI matrix on Python 3.11–3.14 and the complete CPU-PyTorch integration job on Python 3.12 (173 passed, 1 CUDA-dependent skip, 1 deprecation warning; 2026-12-04). The matrix does not install PyTorch.
+- [x] Verify the framework-independent CI matrix on Python 3.11–3.14 and the complete CPU-PyTorch integration job on Python 3.12 (174 passed, 1 CUDA-dependent skip, 1 deprecation warning; 2026-12-04). The matrix does not install PyTorch.
 - [ ] Select and add a license.
 
 ## Milestone 1 — Data and model vertical slice
@@ -23,7 +23,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 **Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
-**Validation evidence (2026-12-03):** [Workflow 47229079289](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47229079289) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (173 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
+**Validation evidence (2026-12-04):** [Workflow 47234054154](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47234054154) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (174 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
 
 ## Milestone 2 — Reliable training lifecycle
 
@@ -91,6 +91,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add an executable comparison of naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints.
 - [x] Report task-by-task accuracy, BWT/FWT/average forgetting, per-task final accuracy, runtime, replay samples, and replay/EWC memory accounting.
 - [x] Execute the real five-seed Split-MNIST benchmark under Protocol A (fixed data partitions) and publish per-seed, accuracy-matrix, statistical, runtime, and memory results ([measured report](experiments/results/split-mnist-five-seed-2026-12-04.md)).
+- [x] Add an experimental validation-only EWC sweep harness with per-epoch loss/gradient probes, Fisher distribution and resource diagnostics; the official MNIST test partition is not loaded.
+- [ ] Execute the predeclared five-seed EWC validation grid and publish candidate-level results, the selected configuration, uncertainty, and limitations.
 - [ ] Evaluate broader task streams such as Split-CIFAR-100 only with an explicit protocol and comparable resource budgets.
 - [ ] Add class-balanced, cluster-based, and coreset replay strategies.
 - [ ] Add a mathematically distinct Online-EWC consolidation policy; the current benchmark retains separate per-task diagonal Fisher constraints and does not claim Online EWC.

@@ -1,0 +1,81 @@
+name: One-off EWC Validation-Only Sweep
+
+on:
+  push:
+    branches:
+      - experiments/ewc-validation-sweep-2026-12-04
+    paths:
+      - benchmarks/continual_learning/ewc_validation_sweep.py
+      - .github/workflows/ewc-validation-sweep-once.yml
+
+permissions:
+  contents: read
+
+jobs:
+  ewc-validation-sweep:
+    name: Five-seed EWC validation-only grid
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      OPENBLAS_NUM_THREADS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU-only PyTorch and TorchVision
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install "torchvision>=0.22" --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -e ".[pytorch,vision,dev]"
+          python -m pip install scipy
+
+      - name: Verify environment and record provenance
+        run: |
+          python -c "import torch, torchvision; print(torch.__version__, torchvision.__version__); assert not torch.cuda.is_available()"
+          python -m pip check
+          python --version
+          python -m pip freeze
+          git rev-parse HEAD
+
+      - name: Run real MNIST validation-only EWC sweep
+        run: |
+          python -m benchmarks.continual_learning.ewc_validation_sweep \
+            --data-dir data/mnist \
+            --output-dir artifacts/benchmarks/ewc-validation-sweep \
+            --seeds 11 22 33 44 55 \
+            --ewc-strengths 0 1 10 100 \
+            --fisher-budgets 256 1024 \
+            --epochs-per-task 3 \
+            --batch-size 128 \
+            --validation-fraction 0.1 \
+            --split-seed 42 \
+            --device cpu
+
+      - name: Publish report to job summary
+        if: always()
+        run: |
+          echo "## EWC validation-only sweep" >> "$GITHUB_STEP_SUMMARY"
+          echo "Code revision: $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          if [ -f artifacts/benchmarks/ewc-validation-sweep/report.md ]; then
+            cat artifacts/benchmarks/ewc-validation-sweep/report.md | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No report was produced; inspect the run logs for the failure." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload EWC sweep outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ewc-validation-only-sweep
+          path: artifacts/benchmarks/ewc-validation-sweep/
+          if-no-files-found: warn
+          retention-days: 14

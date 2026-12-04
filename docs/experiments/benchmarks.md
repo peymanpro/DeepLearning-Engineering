@@ -77,6 +77,29 @@ The benchmark used Protocol A (one fixed task partition with `split_seed=42`) fo
 - Executed code revision: `db09bbf23c161d4952079a002dff57ca7aa0cae6`
 - [Downloadable benchmark artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47228151574/artifacts/15785540983) (GitHub Actions retention through 2026-12-17).
 
+## EWC validation-only tuning study
+
+The separate EWC diagnostic sweep is implemented at benchmarks/continual_learning/ewc_validation_sweep.py. It loads only the official MNIST training partition, makes fixed task-specific train/validation splits, and never opens or scores the official test partition. Future-task validation data are evaluated only after their task has been trained.
+
+Run the default five-seed, eight-configuration grid with:
+
+```bash
+python -m pip install -e ".[pytorch,vision,dev]"
+python -m benchmarks.continual_learning.ewc_validation_sweep \
+  --data-dir data/mnist \
+  --output-dir artifacts/benchmarks/ewc-validation-sweep \
+  --seeds 11 22 33 44 55 \
+  --ewc-strengths 0 1 10 100 \
+  --fisher-budgets 256 1024 \
+  --epochs-per-task 3 \
+  --batch-size 128 \
+  --split-seed 42
+```
+
+The selection rule is predeclared: maximize mean final average validation accuracy; break ties by lower validation average forgetting, then lower runtime. Every candidate and seed is reported. The diagnostic probes separate task loss, scaled EWC penalty, total loss, penalty-to-task-loss ratio, separate task/EWC gradient norms, their ratio and cosine similarity. Fisher summaries, estimation time, memory, and validation accuracy matrices are also retained.
+
+The sweep is exploratory and does not independently confirm the earlier test-set results. The official test partition is not loaded by this harness. See the Protocol B definition in the [continual-learning evaluation protocol](../continual-learning/evaluation-protocol.md).
+
 ## Scope and limitations
 
 The tabular benchmark demonstrates a small reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation; it does not establish that the trained model can be used for diagnosis. The Split-MNIST harness demonstrates that the configured methods execute under a documented class-incremental protocol, but Split-MNIST is a small benchmark and cannot establish general continual-learning performance. Real five-seed measurements for both WDBC and Split-MNIST are published in their linked reports. The CI continual-learning smoke test remains synthetic and is not a substitute for the separately executed real MNIST benchmark. Benchmark outputs and model artifacts are generated locally and are not committed.
