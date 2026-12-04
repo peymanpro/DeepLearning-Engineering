@@ -101,6 +101,27 @@ The selection rule is predeclared: maximize mean final average validation accura
 
 The sweep is exploratory and does not independently confirm the earlier test-set results. The official test partition is not loaded by this harness. See the Protocol B definition in the [continual-learning evaluation protocol](../continual-learning/evaluation-protocol.md).
 
+### Measured Protocol B results (2026-12-04)
+
+The real-data run completed all **50 executions**: eight EWC configurations × five seeds (40 runs), plus five Naive and five Algorithm R Replay reference runs. The predeclared rule selected **strength=10, Fisher budget=256**.
+
+| Method/configuration | Final average validation accuracy | Average validation forgetting | Runtime |
+|---|---:|---:|---:|
+| Selected EWC (10, 256) | 19.739% ± 0.073 pp | 99.194% ± 0.025 pp | 5.882 s |
+| Naive | 19.664% ± 0.053 pp | 99.190% ± 0.020 pp | 3.528 s |
+| Algorithm R Replay | 58.712% ± 3.633 pp | 50.333% ± 4.503 pp | 3.597 s |
+
+The selected EWC's paired validation accuracy difference versus Naive was only **+0.075 pp** (95% Student-t CI [ +0.002, +0.147 ]), while its paired forgetting difference was **+0.004 pp** (CI [ -0.018, +0.027 ]). It finished with zero validation accuracy on Tasks 1–4 and 98.695% on Task 5. Replay retained 83.649%, 53.019%, 14.245%, and 44.204% on Tasks 1–4 respectively. These outcomes show that the tested EWC grid did not prevent catastrophic forgetting; Replay was substantially stronger.
+
+For the selected EWC configuration, the mean penalty/task-loss ratio was 0.696 and the EWC/task-gradient-norm ratio was 0.549 (first-batch probes at each epoch). Fisher estimation averaged 0.820 s; four separate task constraints retained 7,524,672 tensor-payload bytes (7.18 MiB). These bytes exclude Python and process-memory overhead. Runtime measurements are specific to the GitHub-hosted CPU runner.
+
+- [Full measured EWC report](results/ewc-validation-only-sweep-2026-12-04.md)
+- [Permanent aggregate CSV](results/ewc-validation-only-sweep-summary.csv)
+- [Sweep workflow #33 and raw JSON/CSV artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47244392475) (artifact retention through 2026-12-18 01:39:30 UTC).
+- The repository CI run #334 passed all five jobs; the Python 3.12 PyTorch job passed 181 tests, skipped one CUDA-dependent test, and built both distributions: [workflow #334](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47244392406).
+
+The positive EWC-minus-Naive accuracy delta is exploratory and likely optimistic because the same five-seed validation outcomes were used to select the best of eight configurations and to calculate paired comparisons. The official MNIST test partition was not loaded or evaluated by Protocol B; these results do not independently confirm the already inspected Protocol A test results.
+
 ## Scope and limitations
 
 The tabular benchmark demonstrates a small reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation; it does not establish that the trained model can be used for diagnosis. The Split-MNIST harness demonstrates that the configured methods execute under a documented class-incremental protocol, but Split-MNIST is a small benchmark and cannot establish general continual-learning performance. Real five-seed measurements for both WDBC and Split-MNIST are published in their linked reports. The CI continual-learning smoke test remains synthetic and is not a substitute for the separately executed real MNIST benchmark. Benchmark outputs and model artifacts are generated locally and are not committed.
