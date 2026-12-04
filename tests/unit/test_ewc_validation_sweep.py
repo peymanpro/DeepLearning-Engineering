@@ -5,6 +5,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from benchmarks.continual_learning.ewc_validation_sweep import (  # noqa: E402
+    _paired_comparison,
     _select_best_configuration,
     _validation_matrix_metrics,
     build_validation_tasks,
@@ -66,6 +67,78 @@ def test_validation_task_builder_keeps_train_and_validation_indices_disjoint() -
         assert set(task.train_dataset.targets.tolist()) == set(task.class_ids)
         assert set(task.validation_dataset.targets.tolist()) == set(task.class_ids)
 
+
+
+def test_paired_comparison_uses_same_seed_and_reports_ewc_minus_reference() -> None:
+    selected = [
+        {
+            "seed": 11,
+            "final_average_validation_accuracy": 0.70,
+            "average_validation_forgetting": 0.20,
+        },
+        {
+            "seed": 22,
+            "final_average_validation_accuracy": 0.75,
+            "average_validation_forgetting": 0.15,
+        },
+    ]
+    reference = [
+        {
+            "method": "naive",
+            "seed": 11,
+            "final_average_validation_accuracy": 0.60,
+            "average_validation_forgetting": 0.30,
+        },
+        {
+            "method": "naive",
+            "seed": 22,
+            "final_average_validation_accuracy": 0.65,
+            "average_validation_forgetting": 0.25,
+        },
+    ]
+
+    comparison = _paired_comparison(
+        selected,
+        reference,
+        reference_method="naive",
+    )
+
+    accuracy = comparison[
+        "final_average_validation_accuracy_difference_ewc_minus_reference"
+    ]
+    forgetting = comparison[
+        "average_validation_forgetting_difference_ewc_minus_reference"
+    ]
+    assert comparison["seeds"] == [11, 22]
+    assert accuracy["per_seed"] == pytest.approx({11: 0.10, 22: 0.10})
+    assert accuracy["mean"] == pytest.approx(0.10)
+    assert forgetting["per_seed"] == pytest.approx({11: -0.10, 22: -0.10})
+    assert forgetting["mean"] == pytest.approx(-0.10)
+
+
+def test_paired_comparison_rejects_mismatched_seed_sets() -> None:
+    selected = [
+        {
+            "seed": 11,
+            "final_average_validation_accuracy": 0.70,
+            "average_validation_forgetting": 0.20,
+        }
+    ]
+    reference = [
+        {
+            "method": "replay",
+            "seed": 22,
+            "final_average_validation_accuracy": 0.60,
+            "average_validation_forgetting": 0.30,
+        }
+    ]
+
+    with pytest.raises(ValueError, match="identical seed sets"):
+        _paired_comparison(
+            selected,
+            reference,
+            reference_method="replay",
+        )
 
 def test_configuration_selection_is_accuracy_first_and_forgetting_second() -> None:
     summaries = [
