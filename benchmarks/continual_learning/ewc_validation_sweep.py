@@ -88,15 +88,9 @@ def build_validation_tasks(
         for class_id in class_pair:
             class_indices = torch.nonzero(targets == class_id, as_tuple=False).flatten()
             if class_indices.numel() < 2:
-                raise ValueError(
-                    f"training data needs at least two examples for class {class_id}"
-                )
-            generator = torch.Generator().manual_seed(
-                split_seed + 1009 * task_index + class_id
-            )
-            shuffled = class_indices[
-                torch.randperm(class_indices.numel(), generator=generator)
-            ]
+                raise ValueError(f"training data needs at least two examples for class {class_id}")
+            generator = torch.Generator().manual_seed(split_seed + 1009 * task_index + class_id)
+            shuffled = class_indices[torch.randperm(class_indices.numel(), generator=generator)]
             validation_count = max(1, int(round(shuffled.numel() * validation_fraction)))
             if validation_count >= shuffled.numel():
                 validation_count = shuffled.numel() - 1
@@ -205,9 +199,7 @@ def _gradient_probe(
 ) -> dict[str, float | None]:
     """Measure separate task and EWC gradients on one batch per epoch."""
 
-    parameters = tuple(
-        parameter for parameter in model.parameters() if parameter.requires_grad
-    )
+    parameters = tuple(parameter for parameter in model.parameters() if parameter.requires_grad)
     task_gradients = torch.autograd.grad(
         task_loss, parameters, retain_graph=True, allow_unused=True
     )
@@ -1091,9 +1083,7 @@ def _write_results(
                 "This is an exploratory study on the same MNIST training source as the "
                 "earlier Split-MNIST experiment."
             ),
-            (
-                "It is not independent confirmation of the previously published test results."
-            ),
+            ("It is not independent confirmation of the previously published test results."),
             "Confirmatory claims require a distinct untouched dataset or benchmark.",
         ]
     )
@@ -1202,8 +1192,7 @@ def run_ewc_validation_sweep(
         run
         for run in runs
         if float(run["ewc_strength"]) == float(selected["ewc_strength"])
-        and int(run["fisher_max_samples_per_task"])
-        == int(selected["fisher_max_samples_per_task"])
+        and int(run["fisher_max_samples_per_task"]) == int(selected["fisher_max_samples_per_task"])
     ]
     paired_comparisons = {
         strategy: _paired_comparison(
