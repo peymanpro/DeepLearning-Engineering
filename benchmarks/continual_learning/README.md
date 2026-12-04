@@ -82,7 +82,7 @@ The values are means ± sample standard deviations across five seeds. The detail
 
 The repository includes a separate exploratory EWC sweep at benchmarks/continual_learning/ewc_validation_sweep.py. It uses only the official MNIST training partition and never loads the official test split. It measures the task-loss and scaled EWC-penalty components, their ratios, separate gradient norms, Fisher distributions, Fisher-estimation runtime, and EWC memory. The default grid crosses four strengths (0, 1, 10, 100) with two Fisher budgets (256, 1024) over five run seeds, plus five-seed Naive and Algorithm R Replay reference runs for paired validation-only comparisons.
 
-The selection rule is fixed before execution: maximize mean final average validation accuracy, then use lower validation forgetting and runtime as tie-breaks. Future-task validation is not accessed before its task is trained. The selected EWC configuration is compared with Naive and Replay using paired per-seed differences in average accuracy and forgetting; replay examples, optimizer steps, and memory are reported. This study is exploratory and is not an independent confirmation of the previously published test results.
+The selection rule is fixed before execution: maximize mean final average validation accuracy, then use lower validation forgetting and runtime as tie-breaks. Future-task validation scores are not computed or used before their task is trained. The selected EWC configuration is compared with Naive and Replay using paired per-seed differences in average accuracy and forgetting; replay examples, optimizer steps, and memory are reported. This study is exploratory and is not an independent confirmation of the previously published test results.
 
 ## Scientific limitations
 
