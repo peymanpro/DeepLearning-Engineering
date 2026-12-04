@@ -84,6 +84,18 @@ The repository includes a separate exploratory EWC sweep at benchmarks/continual
 
 The selection rule is fixed before execution: maximize mean final average validation accuracy, then use lower validation forgetting and runtime as tie-breaks. Future-task validation scores are not computed or used before their task is trained. The selected EWC configuration is compared with Naive and Replay using paired per-seed differences in average accuracy and forgetting; replay examples, optimizer steps, and memory are reported. This study is exploratory and is not an independent confirmation of the previously published test results.
 
+### Measured sweep outcome
+
+The completed 50-run study selected EWC strength 10 with Fisher budget 256. Final average validation accuracy was 19.739% ± 0.073 pp with 99.194% ± 0.025 pp average forgetting. Naive reached 19.664% ± 0.053 pp with 99.190% ± 0.020 pp forgetting. Algorithm R Replay reached 58.712% ± 3.633 pp with 50.333% ± 4.503 pp forgetting.
+
+The selected EWC configuration had zero final validation accuracy on Tasks 1–4. Its small +0.075 pp paired accuracy difference versus Naive did not translate into better forgetting; the paired forgetting difference was +0.004 pp (slightly worse). Replay remained much stronger. The measured penalty/task-loss ratio (0.696) and EWC/task-gradient-norm ratio (0.549) were non-zero, but the tested EWC configuration still failed to retain earlier tasks.
+
+- [Full EWC validation-only results](../../docs/experiments/results/ewc-validation-only-sweep-2026-12-04.md)
+- [Aggregate candidate/reference CSV](../../docs/experiments/results/ewc-validation-only-sweep-summary.csv)
+- [Workflow #33 and detailed raw artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47244392475) (retained through 2026-12-18 01:39:30 UTC).
+
+This remains an exploratory result on a fixed MNIST training/validation partition. Because selection and paired comparisons use the same validation outcomes, the EWC-versus-Naive accuracy difference is optimistic and is not independent confirmation. The official MNIST test partition was not loaded or evaluated by this sweep.
+
 ## Scientific limitations
 
 Split-MNIST is one small benchmark and does not establish general continual-learning performance. The MLP is an intentionally modest baseline. Diagonal EWC ignores parameter correlations and depends on a finite-sample Fisher estimate. Reservoir replay is uniform over the observed stream and does not enforce class-balanced memory. Replay processes more examples than the naive and EWC strategies, and that difference is reported explicitly.
