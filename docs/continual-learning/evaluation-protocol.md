@@ -55,7 +55,9 @@ The default CLI implements **Protocol A — fixed data partitions**. It calls `l
 
 This protocol makes strategy comparisons paired on the same data and measures training-seed variability conditional on one fixed partition. It does **not** estimate variability from selecting a different train/validation partition. The dataset metadata records the fixed `split_seed` (42). This protocol is the current implementation; changing to seed-dependent partitions would be a distinct benchmark protocol and requires separate reporting.
 
-The default CLI uses five seeds and three strategies (15 strategy/seed runs), but the full real-data run has not yet been executed as part of the repository's verified evidence. CI runs a small synthetic five-task smoke test only. That test confirms that the harness executes; it is not an MNIST result and supports no claim that one method performs better.
+The default five-seed, three-strategy CLI has now completed a real MNIST execution (15 strategy/seed runs). Under the tested configuration, final average accuracy was 19.61% for naive fine-tuning, 60.51% for reservoir replay, and 19.64% for per-task diagonal EWC. Replay reduced average forgetting relative to the other two methods but still retained substantial forgetting. EWC did not improve retention in this run; this is specific to the tested strength, Fisher budget, model, and training schedule, not a general conclusion about EWC.
+
+The measured report includes the complete accuracy matrices, per-seed results, 95% Student-t intervals, runtime and memory/sample accounting, and provenance: [Split-MNIST five-seed results](../experiments/results/split-mnist-five-seed-2026-12-04.md). The run used Protocol A, so the intervals characterize training-seed variability conditional on the fixed partition and not partition-selection uncertainty. The separate CI smoke test remains synthetic and is not itself an MNIST performance measurement.
 
 ## Protocol requirements
 

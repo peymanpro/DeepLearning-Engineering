@@ -66,6 +66,18 @@ The benchmark writes `results.json`, `results.csv`, `report.md`, and per-run mod
 - Dataset fingerprint, code revision, software environment, configuration, and model artifact path.
 - Mean and sample standard deviation across seeds; a Student-t 95% interval when SciPy is installed.
 
+## Measured run (2026-12-04)
+
+The real five-seed benchmark completed all 15 strategy/seed runs on the official TorchVision MNIST dataset.
+
+| Method | Final average accuracy | Average forgetting | Runtime |
+|---|---:|---:|---:|
+| Naive | 19.61% ± 0.03 pp | 0.9934 ± 0.0005 | 5.491 s |
+| Algorithm R replay | 60.51% ± 3.32 pp | 0.4826 ± 0.0413 | 5.772 s |
+| Per-task diagonal EWC | 19.64% ± 0.05 pp | 0.9937 ± 0.0004 | 8.024 s |
+
+The values are means ± sample standard deviations across five seeds. The detailed report provides the full matrices, per-seed measurements, confidence intervals, provenance, and memory/compute accounting: [Split-MNIST five-seed results](../../docs/experiments/results/split-mnist-five-seed-2026-12-04.md). The executed workflow is [47228151574](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47228151574).
+
 ## Scientific limitations
 
 Split-MNIST is one small benchmark and does not establish general continual-learning performance. The MLP is an intentionally modest baseline. Diagonal EWC ignores parameter correlations and depends on a finite-sample Fisher estimate. Reservoir replay is uniform over the observed stream and does not enforce class-balanced memory. Replay processes more examples than the naive and EWC strategies, and that difference is reported explicitly.

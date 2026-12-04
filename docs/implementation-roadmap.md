@@ -23,7 +23,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 
 **Acceptance:** a small CPU experiment consumes validated batches, trains a model, reports validation metrics, and can evaluate a final untouched test set after model selection.
 
-**Validation evidence (2026-12-03):** [Workflow 47227862104](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47227862104) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (173 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
+**Validation evidence (2026-12-03):** [Workflow 47229079289](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47229079289) completed all five jobs. The framework-independent matrix passed on Python 3.11–3.14; the dedicated Python 3.12 CPU-PyTorch job passed the full suite (173 passed, 1 CUDA-dependent skip, 1 deprecation warning), completed full-package Ruff/Mypy checks, and built both wheel and source distributions. The matrix jobs do not install PyTorch, so this is not evidence of PyTorch compatibility on Python 3.11, 3.13, or 3.14.
 
 ## Milestone 2 — Reliable training lifecycle
 
@@ -53,7 +53,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add structured runtime, device, library-version, random-seed, dataset, and split-fingerprint metadata capture.
 - [ ] Add automatic code-revision detection and configurable scheduler/early-stopping policies.
 - [x] Add an executable repeated-seed tabular benchmark harness with per-seed artifacts, dataset/split/runtime provenance, aggregate statistics, and machine-readable reports.
-- [ ] Execute the benchmark and record measured results across repeated seeds, including environment and limitations.
+- [x] Execute the five-seed WDBC benchmark on the bundled real dataset and publish per-seed measurements, aggregate statistics, runtime metadata, and limitations ([measured report](experiments/results/wdbc-five-seed-2026-12-04.md)).
 
 ## Milestone 4 — Data engineering and model architectures
 
@@ -62,7 +62,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add stratified, group-aware, and chronological two-way and three-way splitting with explicit source indices.
 - [x] Add an optional final held-out test dataset and deterministic test loader for tabular classification.
 - [x] Fit all tabular preprocessing and target encoding on training rows only; apply the fitted state to validation, test, and inference data.
-- [ ] Add domain-specific leakage checks, duplicate-/group-aware image partitions, large-scale streaming ingestion, and sparse/high-cardinality feature handling.
+- [x] Add deterministic caller-group-aware and exact-byte-duplicate-aware RGB image splitting, with class-coverage and conflicting-label checks ([image pipeline contract](data-engineering/image-pipeline.md#group-aware-splits-and-exact-duplicates)).
+- [ ] Add perceptual/near-duplicate detection and domain-specific leakage checks beyond caller-supplied group identifiers, plus large-scale streaming ingestion and sparse/high-cardinality feature handling.
 - [x] Add GRU/LSTM sequence classification, including packed variable-length batches.
 - [x] Add a TorchVision ResNet-18 adapter with optional pretrained weights and classifier-only fine-tuning.
 - [x] Add a PyTorch Transformer-encoder sequence classifier with positional embeddings and padding masks.
@@ -89,7 +90,8 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Define the five-task Split-MNIST class-incremental protocol with a shared ten-class output head and global labels.
 - [x] Add an executable comparison of naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints.
 - [x] Report task-by-task accuracy, BWT/FWT/average forgetting, per-task final accuracy, runtime, replay samples, and replay/EWC memory accounting.
-- [ ] Execute the full MNIST benchmark over multiple seeds and record measured results; add broader Split-CIFAR-100 or other task-stream studies only when justified.
+- [x] Execute the real five-seed Split-MNIST benchmark under Protocol A (fixed data partitions) and publish per-seed, accuracy-matrix, statistical, runtime, and memory results ([measured report](experiments/results/split-mnist-five-seed-2026-12-04.md)).
+- [ ] Evaluate broader task streams such as Split-CIFAR-100 only with an explicit protocol and comparable resource budgets.
 - [ ] Add class-balanced, cluster-based, and coreset replay strategies.
 - [ ] Add a mathematically distinct Online-EWC consolidation policy; the current benchmark retains separate per-task diagonal Fisher constraints and does not claim Online EWC.
 - [ ] Track task order, memory budget, BWT/FWT, and per-task performance.
