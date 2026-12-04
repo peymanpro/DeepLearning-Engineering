@@ -39,7 +39,7 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install "torch>=2.7" --index-url https://download.pytorch.org/whl/cpu
           python -m pip install "torchvision>=0.22" --index-url https://download.pytorch.org/whl/cpu
-          python -m pip install -e ".[pytorch,vision,dev]"
+          python -m pip install -e ".[pytorch,vision,dev,tabular,metrics,serving]"
           python -m pip install scipy
 
       - name: Verify environment and record provenance
@@ -49,6 +49,13 @@ jobs:
           python --version
           python -m pip freeze
           git rev-parse HEAD
+
+      - name: Lint, format, type-check, and run tests
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy src/deep_learning_engineering
+          pytest
 
       - name: Run real MNIST validation-only EWC sweep
         run: |
