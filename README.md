@@ -2,6 +2,25 @@
 
 A research-informed engineering codebase for building reliable deep learning systems with Python and PyTorch. The project focuses on reusable infrastructure, sound experimental methodology, and verifiable behavior—not on being a tutorial or a collection of from-scratch replacements for established libraries.
 
+![Animated architecture overview](docs/assets/architecture-overview.svg)
+
+> A research-informed, production-oriented PyTorch codebase focused on reliable data pipelines, reproducible training, evaluation, continual learning, and model delivery.
+
+[Architecture](docs/architecture/overview.md) · [Benchmarks](docs/experiments/benchmarks.md) · [Documentation](docs/) · [Roadmap](docs/implementation-roadmap.md)
+
+## Architecture and experiment status
+
+The repository provides reusable implementations and adapters for several model families. **Implementation does not imply that a model family has already been trained in a published benchmark.**
+
+| Model family | Implementation status | Published training evidence |
+|---|---|---|
+| MLP | Implemented | WDBC tabular classification and class-incremental Split-MNIST |
+| GRU / LSTM | Implemented, including variable-length sequence handling | No published benchmark report yet |
+| Transformer | Implemented, including padding-mask support | No published benchmark report yet |
+| ResNet-18 | Optional TorchVision adapter; ImageNet initialization and frozen-backbone transfer-learning mode | No independent project benchmark report yet |
+
+The benchmark reports currently provide measured, repeated-seed evidence for the MLP-based WDBC and Split-MNIST experiments. See the linked reports for protocols, limitations, and per-run results.
+
 ## Scope
 
 The repository is being developed across the deep learning lifecycle:
