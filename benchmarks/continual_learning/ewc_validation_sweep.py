@@ -27,8 +27,8 @@ from torch import Tensor, nn
 from torch.utils.data import ConcatDataset, DataLoader, Dataset
 
 from benchmarks.continual_learning.split_mnist import (
-    DEFAULT_TASK_CLASSES,
     DEFAULT_SEEDS,
+    DEFAULT_TASK_CLASSES,
     _flatten_mnist_features,
     _make_dataset,
     _tensor_fingerprint_bytes,
