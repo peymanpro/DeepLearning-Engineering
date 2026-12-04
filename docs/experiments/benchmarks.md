@@ -81,7 +81,7 @@ The benchmark used Protocol A (one fixed task partition with `split_seed=42`) fo
 
 The separate EWC diagnostic sweep is implemented at benchmarks/continual_learning/ewc_validation_sweep.py. It loads only the official MNIST training partition, makes fixed task-specific train/validation splits, and never opens or scores the official test partition. Future-task validation data are evaluated only after their task has been trained.
 
-Run the default five-seed, eight-configuration grid with:
+Run the default five-seed, eight-configuration EWC grid plus two five-seed reference controls (Naive and Algorithm R Replay), for 50 runs in total:
 
 ```bash
 python -m pip install -e ".[pytorch,vision,dev]"
@@ -93,10 +93,11 @@ python -m benchmarks.continual_learning.ewc_validation_sweep \
   --fisher-budgets 256 1024 \
   --epochs-per-task 3 \
   --batch-size 128 \
+  --replay-capacity 500 \
   --split-seed 42
 ```
 
-The selection rule is predeclared: maximize mean final average validation accuracy; break ties by lower validation average forgetting, then lower runtime. Every candidate and seed is reported. The diagnostic probes separate task loss, scaled EWC penalty, total loss, penalty-to-task-loss ratio, separate task/EWC gradient norms, their ratio and cosine similarity. Fisher summaries, estimation time, memory, and validation accuracy matrices are also retained.
+The selection rule is predeclared: maximize mean final average validation accuracy; break ties by lower validation average forgetting, then lower runtime. Every EWC candidate and seed is reported. Naive and Algorithm R Replay are run once per seed with the same partitions, initialization seeds, architecture, optimizer, and epoch budget. The selected EWC candidate is compared with both references using paired per-seed validation differences. The diagnostic probes separate task loss, scaled EWC penalty, total loss, penalty-to-task-loss ratio, separate task/EWC gradient norms, their ratio and cosine similarity. Fisher summaries, estimation time, memory, replay samples, optimizer steps, and validation accuracy matrices are also retained. Because the selected candidate is chosen on these same Validation outcomes, the paired differences are exploratory and can be optimistic.
 
 The sweep is exploratory and does not independently confirm the earlier test-set results. The official test partition is not loaded by this harness. See the Protocol B definition in the [continual-learning evaluation protocol](../continual-learning/evaluation-protocol.md).
 
