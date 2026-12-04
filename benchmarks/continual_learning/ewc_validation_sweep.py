@@ -1161,7 +1161,8 @@ def run_ewc_validation_sweep(
         code_revision = None
 
     reference_runs: list[dict[str, Any]] = []
-    for strategy in ("naive", "replay"):
+    reference_strategies: tuple[Literal["naive", "replay"], ...] = ("naive", "replay")
+    for strategy in reference_strategies:
         for seed in seeds:
             reference_runs.append(
                 _run_reference_strategy(
