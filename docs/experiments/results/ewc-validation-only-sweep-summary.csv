@@ -1,5 +1,5 @@
 method,strength,fisher_budget,seeds,accuracy_mean_pct,accuracy_sd_pp,accuracy_ci_low_pct,accuracy_ci_high_pct,forgetting_mean_pct,forgetting_sd_pp,forgetting_ci_low_pct,forgetting_ci_high_pct,runtime_mean_sec,penalty_loss_ratio_mean,gradient_norm_ratio_mean,fisher_estimation_mean_sec,state_bytes,samples_mean,optimizer_steps_mean,replay_state_bytes
-per-task-diagonal-ewc,0,256,5,19.664407,0.052788,19.598862,19.729952,99.190032,0.019858,99.165375,99.214689,5.833801,0.000000,0.000000,0.799463,7524672,,, 
+per-task-diagonal-ewc,0,256,5,19.664407,0.052788,19.598862,19.729952,99.190032,0.019858,99.165375,99.214689,5.833801,0.000000,0.000000,0.799463,7524672,,,
 per-task-diagonal-ewc,0,1024,5,19.664407,0.052788,19.598862,19.729952,99.190032,0.019858,99.165375,99.214689,8.273424,0.000000,0.000000,3.254596,7524672,,,
 per-task-diagonal-ewc,1,256,5,19.647458,0.036745,19.601833,19.693082,99.185927,0.018593,99.162841,99.209013,5.735935,0.267463,0.304261,0.791256,7524672,,,
 per-task-diagonal-ewc,1,1024,5,19.654237,0.035147,19.610597,19.697877,99.185927,0.018593,99.162841,99.209013,8.357941,0.269620,0.262672,3.256337,7524672,,,
