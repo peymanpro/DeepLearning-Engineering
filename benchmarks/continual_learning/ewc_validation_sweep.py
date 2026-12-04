@@ -1124,8 +1124,10 @@ def run_ewc_validation_sweep(
         raise ValueError("Split-MNIST sweep requires exactly five validation tasks")
     if [list(task.class_ids) for task in tasks] != [list(pair) for pair in DEFAULT_TASK_CLASSES]:
         raise ValueError("tasks must follow the conventional five-task Split-MNIST order")
-    if not seeds or len(set(seeds)) != len(seeds):
-        raise ValueError("seeds must contain at least one unique value")
+    if len(seeds) < 5:
+        raise ValueError("EWC validation study requires at least five run seeds")
+    if len(set(seeds)) != len(seeds):
+        raise ValueError("seeds must contain unique values")
     if any(isinstance(seed, bool) or not isinstance(seed, int) or seed < 0 for seed in seeds):
         raise ValueError("seeds must be non-negative integers")
     if not ewc_strengths or len(set(ewc_strengths)) != len(ewc_strengths):
