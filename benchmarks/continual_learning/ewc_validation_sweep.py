@@ -1219,7 +1219,7 @@ def run_ewc_validation_sweep(
         },
         "validation_policy": (
             "At each stage, evaluate only current and previously learned tasks; do not "
-            "access future-task validation data before its task is trained."
+            "compute or use future-task validation scores before their task is trained."
         ),
         "test_policy": "official MNIST test partition is not loaded or evaluated",
         "selection_rule": (
