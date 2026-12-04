@@ -39,6 +39,7 @@ The current codebase contains a first CPU-oriented engineering slice:
 - An executable repeated-seed tabular benchmark that reuses the experiment runner, keeps the test partition out of model selection, and writes per-seed artifacts plus JSON/CSV/Markdown reports with dataset, split, code, and runtime provenance.
 - An executable class-incremental Split-MNIST benchmark comparing naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints under a shared ten-class output head, with task-by-task accuracy matrices and explicit replay/EWC memory accounting.
 - An experimental validation-only EWC sweep harness that records task loss, scaled EWC penalty, total loss, penalty/loss and gradient-norm ratios, Fisher distributions, Fisher-computation time, and EWC state size; it also runs paired Naive and Algorithm R Replay validation controls and reports per-seed EWC-minus-baseline differences without loading the official MNIST test partition.
+- Published five-seed Protocol B measurements from 40 EWC candidates and 10 paired Naive/Replay reference runs, including the selected configuration, per-task outcomes, paired differences, confidence intervals, and resource diagnostics. The measured result shows that the tested EWC grid did not prevent forgetting; Replay remained substantially stronger.
 
 These capabilities are intentionally scoped. The tabular pipeline handles local CSV files and dense, small-to-medium numeric/categorical classification data; it is not a distributed ingestion system or a high-cardinality sparse feature pipeline. A final held-out test partition is available when requested, but the caller must keep it out of model selection and threshold tuning. Group and chronological splits prevent specific forms of entity/time leakage. The RGB image pipeline can keep caller-supplied groups intact and prevent byte-identical files from crossing partitions, but it does not infer subject/session identity or detect perceptual and near-duplicate images; domain-specific leakage checks remain the caller's responsibility. EWC is a diagonal single-reference regularizer, and the sequential runner is a protocol scaffold. Real five-seed WDBC and Split-MNIST executions are now published in the benchmark reports linked below; their dataset and protocol limitations remain explicit. Broader continual-learning datasets and baselines remain pending.
 
@@ -87,6 +88,8 @@ Not yet implemented: large-scale streaming ingestion; perceptual/near-duplicate 
 - [Benchmark protocol and measured results](docs/experiments/benchmarks.md)
 - [WDBC five-seed results](docs/experiments/results/wdbc-five-seed-2026-12-04.md)
 - [Split-MNIST five-seed results](docs/experiments/results/split-mnist-five-seed-2026-12-04.md)
+- [EWC validation-only sweep results](docs/experiments/results/ewc-validation-only-sweep-2026-12-04.md)
+- [EWC validation sweep summary CSV](docs/experiments/results/ewc-validation-only-sweep-summary.csv)
 - [Split-MNIST continual-learning benchmark](benchmarks/continual_learning/README.md)
 - [Experiment configuration and runner](docs/experiments/configuration-and-runner.md)
 - [MLflow experiment tracking](docs/experiments/mlflow-tracking.md)
