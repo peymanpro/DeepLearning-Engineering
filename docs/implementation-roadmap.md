@@ -91,7 +91,7 @@ This roadmap describes intended work. A milestone is complete only after its acc
 - [x] Add an executable comparison of naive sequential fine-tuning, reservoir replay, and separate per-task diagonal-EWC constraints.
 - [x] Report task-by-task accuracy, BWT/FWT/average forgetting, per-task final accuracy, runtime, replay samples, and replay/EWC memory accounting.
 - [x] Execute the real five-seed Split-MNIST benchmark under Protocol A (fixed data partitions) and publish per-seed, accuracy-matrix, statistical, runtime, and memory results ([measured report](experiments/results/split-mnist-five-seed-2026-12-04.md)).
-- [x] Add an experimental validation-only EWC sweep harness with per-epoch loss/gradient probes, Fisher distribution and resource diagnostics; the official MNIST test partition is not loaded.
+- [x] Add an experimental validation-only EWC sweep harness with per-epoch loss/gradient probes, Fisher distribution and resource diagnostics, plus paired Naive and Algorithm R Replay reference runs under the same seeds and train/validation partitions; the official MNIST test partition is not loaded.
 - [ ] Execute the predeclared five-seed EWC validation grid and publish candidate-level results, the selected configuration, uncertainty, and limitations.
 - [ ] Evaluate broader task streams such as Split-CIFAR-100 only with an explicit protocol and comparable resource budgets.
 - [ ] Add class-balanced, cluster-based, and coreset replay strategies.
