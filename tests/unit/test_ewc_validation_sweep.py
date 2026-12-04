@@ -68,7 +68,6 @@ def test_validation_task_builder_keeps_train_and_validation_indices_disjoint() -
         assert set(task.validation_dataset.targets.tolist()) == set(task.class_ids)
 
 
-
 def test_paired_comparison_uses_same_seed_and_reports_ewc_minus_reference() -> None:
     selected = [
         {
@@ -139,6 +138,7 @@ def test_paired_comparison_rejects_mismatched_seed_sets() -> None:
             reference,
             reference_method="replay",
         )
+
 
 def test_configuration_selection_is_accuracy_first_and_forgetting_second() -> None:
     summaries = [
