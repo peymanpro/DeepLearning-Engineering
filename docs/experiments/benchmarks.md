@@ -59,6 +59,24 @@ TorchVision downloads the official MNIST dataset on first run unless it is alrea
 
 The official MNIST test partitions are used for initial baseline and stage-by-task reporting only. Training uses the task-specific training partitions, with separate validation partitions. The benchmark writes `results.json`, `results.csv`, `report.md`, and per-run model artifacts locally; outputs are not committed. CI runs a small synthetic smoke case against the same five-task harness and does not download MNIST.
 
+## Measured Split-MNIST run (2026-12-04)
+
+A real five-seed execution completed on the official TorchVision MNIST dataset. The run covered all 15 strategy/seed combinations and produced the full JSON/CSV outputs and per-run model artifacts.
+
+| Method | Final average accuracy | BWT | FWT | Average forgetting | Runtime |
+|---|---:|---:|---:|---:|---:|
+| Naive | 19.61% ± 0.03 pp | -0.9934 | -0.1021 | 0.9934 | 5.491 s |
+| Algorithm R replay | 60.51% ± 3.32 pp | -0.4826 | -0.1021 | 0.4826 | 5.772 s |
+| Per-task diagonal EWC | 19.64% ± 0.05 pp | -0.9937 | -0.1021 | 0.9937 | 8.024 s |
+
+Values are means and sample standard deviations across five run seeds. The full report includes 95% Student-t intervals, every stage-by-task accuracy matrix, per-seed values, runtime metadata, and replay/EWC resource accounting: [Split-MNIST five-seed results](results/split-mnist-five-seed-2026-12-04.md).
+
+The benchmark used Protocol A (one fixed task partition with `split_seed=42`) for paired comparisons. These intervals describe variation across run seeds conditional on that partition; they do not measure partition-selection uncertainty. The EWC result is a negative result for the tested configuration (`strength=10`, at most 256 Fisher samples per completed task), not evidence that EWC is generally ineffective.
+
+- Workflow run: [47228151574](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47228151574)
+- Executed code revision: `db09bbf23c161d4952079a002dff57ca7aa0cae6`
+- [Downloadable benchmark artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47228151574/artifacts/15785540983) (GitHub Actions retention through 2026-12-17).
+
 ## Scope and limitations
 
-The tabular benchmark demonstrates a small reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation; it does not establish that the trained model can be used for diagnosis. The Split-MNIST harness demonstrates that the configured methods execute under a documented class-incremental protocol, but Split-MNIST is a small benchmark and cannot establish general continual-learning performance. A real five-seed WDBC execution is now published in [the measured results report](results/wdbc-five-seed-2026-12-04.md). The full Split-MNIST real-data execution is still being validated and must not be inferred from the synthetic CI smoke test. Benchmark outputs and model artifacts are generated locally and are not committed.
+The tabular benchmark demonstrates a small reproducible experiment path. It is not a broad architecture comparison, a state-of-the-art claim, or clinical validation; it does not establish that the trained model can be used for diagnosis. The Split-MNIST harness demonstrates that the configured methods execute under a documented class-incremental protocol, but Split-MNIST is a small benchmark and cannot establish general continual-learning performance. Real five-seed measurements for both WDBC and Split-MNIST are published in their linked reports. The CI continual-learning smoke test remains synthetic and is not a substitute for the separately executed real MNIST benchmark. Benchmark outputs and model artifacts are generated locally and are not committed.
