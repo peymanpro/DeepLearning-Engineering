@@ -25,12 +25,6 @@ import torch
 from torch import Tensor, nn
 from torch.utils.data import DataLoader
 
-from deep_learning_engineering.continual_learning import DiagonalEWC
-from deep_learning_engineering.data.contracts import TensorClassificationDataset
-from deep_learning_engineering.models import MLPClassifier
-from deep_learning_engineering.training.engine import Trainer
-from deep_learning_engineering.utils.reproducibility import seed_everything
-
 from benchmarks.continual_learning.split_mnist import (
     DEFAULT_TASK_CLASSES,
     DEFAULT_SEEDS,
@@ -38,6 +32,11 @@ from benchmarks.continual_learning.split_mnist import (
     _make_dataset,
     _tensor_fingerprint_bytes,
 )
+from deep_learning_engineering.continual_learning import DiagonalEWC
+from deep_learning_engineering.data.contracts import TensorClassificationDataset
+from deep_learning_engineering.models import MLPClassifier
+from deep_learning_engineering.training.engine import Trainer
+from deep_learning_engineering.utils.reproducibility import seed_everything
 
 _EPSILON = 1e-12
 
@@ -724,7 +723,10 @@ def _write_results(
         "",
         "## Candidate comparison",
         "",
-        "| Strength | Fisher samples/task | Final validation accuracy | Average forgetting | Runtime |",
+        (
+            "| Strength | Fisher samples/task | Final validation accuracy | "
+            "Average forgetting | Runtime |"
+        ),
         "|---:|---:|---:|---:|---:|",
     ]
     for item in summaries:
@@ -766,11 +768,17 @@ def _write_results(
             "",
             "The loss and gradient ratios summarize first-batch probes from every training epoch.",
             "Per-epoch task loss, scaled EWC penalty, total loss, per-task Fisher distributions,",
-            "Fisher-estimation time, memory, and lower-triangular validation matrices are in results.json.",
+            (
+                "Fisher-estimation time, memory, and lower-triangular validation matrices "
+                "are in results.json."
+            ),
             "",
             "## Provenance and limitations",
             "",
-            f"- Training partition fingerprint: {dataset_metadata['training_partition_fingerprint_sha256']}",
+            (
+                "- Training partition fingerprint: "
+                f"{dataset_metadata['training_partition_fingerprint_sha256']}"
+            ),
             f"- Split seed: {dataset_metadata['split_seed']}",
             f"- Seeds: {configuration['seeds']}",
             f"- Code revision: {runtime_metadata['code_revision']}",
@@ -778,8 +786,13 @@ def _write_results(
             f"- PyTorch: {runtime_metadata['torch']}",
             f"- Device: {runtime_metadata['device']}",
             "",
-            "This is an exploratory study on the same MNIST training source as the earlier Split-MNIST",
-            "experiment. It is not independent confirmation of the previously published test results.",
+            (
+                "This is an exploratory study on the same MNIST training source as the "
+                "earlier Split-MNIST experiment."
+            ),
+            (
+                "It is not independent confirmation of the previously published test results."
+            ),
             "Confirmatory claims require a distinct untouched dataset or benchmark.",
         ]
     )
