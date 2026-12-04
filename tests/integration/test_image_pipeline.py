@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 torch = pytest.importorskip("torch")
@@ -79,6 +80,41 @@ def test_image_split_is_reproducible_stratified_and_disjoint() -> None:
     assert train | validation | test == set(range(len(labels)))
     for partition in (first.train_indices, first.validation_indices, first.test_indices):
         assert {labels[index] for index in partition} == {0, 1, 2}
+
+
+def test_image_pipeline_accepts_numpy_integer_labels(tmp_path) -> None:
+    image_paths, labels = make_rgb_images(tmp_path)
+    numpy_labels = [np.int64(label) for label in labels]
+
+    split = split_image_indices(
+        numpy_labels,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        seed=17,
+    )
+    assert set(split.train_indices).isdisjoint(split.validation_indices)
+    assert set(split.train_indices).isdisjoint(split.test_indices)
+    assert set(split.validation_indices).isdisjoint(split.test_indices)
+    assert set(split.train_indices) | set(split.validation_indices) | set(split.test_indices) == set(
+        range(len(image_paths))
+    )
+
+    transform_set = build_resnet18_image_transforms(
+        weights=None,
+        image_size=32,
+        augment=False,
+    )
+    prepared = prepare_image_classification(
+        image_paths,
+        numpy_labels,
+        transforms=transform_set,
+        validation_fraction=0.2,
+        test_fraction=0.2,
+        split_seed=17,
+    )
+    assert len(prepared.train_dataset) + len(prepared.validation_dataset) + len(
+        prepared.test_dataset
+    ) == len(image_paths)
 
 
 def test_group_aware_image_split_is_reproducible_and_keeps_groups_intact() -> None:

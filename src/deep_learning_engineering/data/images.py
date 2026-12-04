@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import math
 from collections.abc import Callable, Hashable, Sequence
+from numbers import Integral
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -287,6 +288,22 @@ class ImagePartitions:
     test_indices: tuple[int, ...]
 
 
+def _normalize_image_labels(labels: Sequence[int]) -> tuple[int, ...]:
+    """Validate non-negative integral labels and normalize them to Python ints.
+
+    NumPy integer scalars are accepted so callers can pass labels produced by
+    common array and tabular data pipelines. Booleans and floating-point values
+    are rejected even when they can be coerced to integers.
+    """
+
+    normalized: list[int] = []
+    for label in labels:
+        if isinstance(label, bool) or not isinstance(label, Integral) or label < 0:
+            raise ValueError("image labels must be non-negative integers")
+        normalized.append(int(label))
+    return tuple(normalized)
+
+
 def split_image_indices(
     labels: Sequence[int],
     *,
@@ -313,11 +330,7 @@ def split_image_indices(
     if seed < 0:
         raise ValueError("seed must be non-negative")
 
-    normalized_labels: list[int] = []
-    for label in labels:
-        if type(label) is not int or label < 0:
-            raise ValueError("image labels must be non-negative integers")
-        normalized_labels.append(int(label))
+    normalized_labels = list(_normalize_image_labels(labels))
     classes = sorted(set(normalized_labels))
     if len(classes) < 2:
         raise ValueError("image classification requires at least two classes")
@@ -798,9 +811,7 @@ def prepare_image_classification(
         missing = [str(path) for path in paths if not path.is_file()]
         raise FileNotFoundError(f"image files are missing: {missing[:5]}")
 
-    label_values = tuple(labels)
-    if any(type(value) is not int or value < 0 for value in label_values):
-        raise ValueError("image labels must be non-negative integers")
+    label_values = _normalize_image_labels(labels)
     duplicate_groups = find_exact_duplicate_groups(paths) if prevent_exact_duplicates else ()
     combined_groups = (
         _merge_image_group_constraints(label_values, groups, duplicate_groups)
