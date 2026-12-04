@@ -635,7 +635,9 @@ def _run_reference_strategy(
             active_dataset,
             batch_size=batch_size,
             shuffle=True,
-            seed=seed + 300_000 + task.task_index,
+            seed=seed
+            + (100_000 if strategy == "naive" else 300_000)
+            + task.task_index,
         )
         epoch_records: list[dict[str, Any]] = []
         for epoch in range(1, epochs_per_task + 1):
