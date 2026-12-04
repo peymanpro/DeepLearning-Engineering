@@ -17,14 +17,14 @@ import subprocess
 import sys
 import time
 from collections.abc import Sequence
-from numbers import Integral
 from dataclasses import dataclass
+from numbers import Integral
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import torch
 from torch import Tensor, nn
-from torch.utils.data import DataLoader
+from torch.utils.data import ConcatDataset, DataLoader, Dataset
 
 from benchmarks.continual_learning.split_mnist import (
     DEFAULT_TASK_CLASSES,
@@ -33,7 +33,7 @@ from benchmarks.continual_learning.split_mnist import (
     _make_dataset,
     _tensor_fingerprint_bytes,
 )
-from deep_learning_engineering.continual_learning import DiagonalEWC
+from deep_learning_engineering.continual_learning import DiagonalEWC, ReservoirReplayBuffer
 from deep_learning_engineering.data.contracts import TensorClassificationDataset
 from deep_learning_engineering.models import MLPClassifier
 from deep_learning_engineering.training.engine import Trainer
@@ -169,7 +169,7 @@ def load_validation_tasks(
 
 
 def _make_loader(
-    dataset: TensorClassificationDataset,
+    dataset: Dataset[Any],
     *,
     batch_size: int,
     shuffle: bool,
@@ -563,6 +563,189 @@ def _run_trial(
         },
         "runtime_seconds": runtime_seconds,
         "device": device,
+    }
+
+
+def _replay_state_bytes(buffer: ReservoirReplayBuffer | None) -> int:
+    if buffer is None:
+        return 0
+    state = buffer.state_dict()
+    tensors: list[Tensor] = []
+    for sample in state["features"]:
+        if isinstance(sample, Tensor):
+            tensors.append(sample)
+        else:
+            tensors.extend(sample.values())
+    tensors.extend(state["targets"])
+    return sum(int(value.numel() * value.element_size()) for value in tensors)
+
+
+def _run_reference_strategy(
+    tasks: Sequence[ValidationTask],
+    *,
+    strategy: Literal["naive", "replay"],
+    seed: int,
+    epochs_per_task: int,
+    batch_size: int,
+    learning_rate: float,
+    replay_capacity: int,
+    device: str,
+) -> dict[str, Any]:
+    """Run a validation-only Naive or Replay reference with the same task budget."""
+
+    seed_everything(seed, deterministic_algorithms=True)
+    model = MLPClassifier(
+        input_dim=784,
+        num_classes=10,
+        hidden_dims=(256, 128),
+        dropout=0.1,
+    )
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-4)
+    criterion = nn.CrossEntropyLoss()
+    trainer = Trainer(
+        model,
+        optimizer,
+        criterion,
+        device=device,
+        precision="fp32",
+    )
+    replay_buffer = (
+        ReservoirReplayBuffer(replay_capacity, seed=seed) if strategy == "replay" else None
+    )
+
+    validation_matrix: list[list[float | None]] = []
+    task_history: list[dict[str, Any]] = []
+    current_samples_processed = 0
+    replay_samples_processed = 0
+    optimizer_steps = 0
+    started_at = time.perf_counter()
+
+    for task in tasks:
+        replay_count = 0
+        active_dataset: Dataset[Any] = task.train_dataset
+        if replay_buffer is not None and len(replay_buffer) > 0:
+            replay_features, replay_targets = replay_buffer.sample(len(replay_buffer))
+            if not isinstance(replay_features, Tensor):
+                raise TypeError("Split-MNIST replay controls require tensor feature samples")
+            replay_dataset = TensorClassificationDataset(replay_features, replay_targets)
+            active_dataset = ConcatDataset([task.train_dataset, replay_dataset])
+            replay_count = len(replay_dataset)
+
+        train_loader = _make_loader(
+            active_dataset,
+            batch_size=batch_size,
+            shuffle=True,
+            seed=seed + 300_000 + task.task_index,
+        )
+        epoch_records: list[dict[str, Any]] = []
+        for epoch in range(1, epochs_per_task + 1):
+            metrics = trainer.train_epoch(train_loader)
+            current_samples_processed += len(task.train_dataset)
+            replay_samples_processed += replay_count
+            optimizer_steps += metrics.batches
+            epoch_records.append(
+                {
+                    "epoch": epoch,
+                    "loss": metrics.loss,
+                    "accuracy": metrics.accuracy,
+                    "samples": metrics.samples,
+                    "batches": metrics.batches,
+                }
+            )
+
+        if replay_buffer is not None:
+            replay_buffer.add_batch(task.train_dataset.features, task.train_dataset.targets)
+
+        stage_values: list[float | None] = [None] * len(tasks)
+        for evaluated_task in tasks[: task.task_index + 1]:
+            validation_loader = _make_loader(
+                evaluated_task.validation_dataset,
+                batch_size=batch_size,
+                shuffle=False,
+                seed=seed + 400_000 + evaluated_task.task_index,
+            )
+            metrics = trainer.evaluate(validation_loader)
+            if metrics.accuracy is None:
+                raise ValueError(f"{evaluated_task.task_id} did not produce validation accuracy")
+            stage_values[evaluated_task.task_index] = metrics.accuracy
+        validation_matrix.append(stage_values)
+        task_history.append(
+            {
+                "task_id": task.task_id,
+                "current_train_samples": len(task.train_dataset),
+                "replay_samples_per_epoch": replay_count,
+                "memory_samples_after_task": len(replay_buffer) if replay_buffer else 0,
+                "epochs": epoch_records,
+            }
+        )
+
+    validation_metrics = _validation_matrix_metrics(validation_matrix)
+    runtime_seconds = time.perf_counter() - started_at
+    return {
+        "method": strategy,
+        "seed": seed,
+        "task_ids": [task.task_id for task in tasks],
+        "task_classes": [list(task.class_ids) for task in tasks],
+        "validation_accuracy_matrix": validation_matrix,
+        **validation_metrics,
+        "per_task_history": task_history,
+        "training": {
+            "epochs_per_task": epochs_per_task,
+            "batch_size": batch_size,
+            "learning_rate": learning_rate,
+            "current_samples_processed": current_samples_processed,
+            "replay_samples_processed": replay_samples_processed,
+            "total_samples_processed": current_samples_processed + replay_samples_processed,
+            "optimizer_steps": optimizer_steps,
+        },
+        "replay": {
+            "capacity": replay_capacity if replay_buffer is not None else 0,
+            "retained_samples": len(replay_buffer) if replay_buffer is not None else 0,
+            "sampling_policy": "Algorithm R reservoir sampling" if replay_buffer else "none",
+            "state_bytes": _replay_state_bytes(replay_buffer),
+        },
+        "runtime_seconds": runtime_seconds,
+        "device": device,
+    }
+
+
+def _paired_comparison(
+    selected_runs: Sequence[dict[str, Any]],
+    reference_runs: Sequence[dict[str, Any]],
+    *,
+    reference_method: str,
+) -> dict[str, Any]:
+    """Calculate paired per-seed EWC-minus-reference validation differences."""
+
+    selected_by_seed = {int(run["seed"]): run for run in selected_runs}
+    reference_by_seed = {
+        int(run["seed"]): run for run in reference_runs if run["method"] == reference_method
+    }
+    if not selected_by_seed or selected_by_seed.keys() != reference_by_seed.keys():
+        raise ValueError("selected EWC and reference runs must have identical seed sets")
+
+    seeds = sorted(selected_by_seed)
+    accuracy_differences = [
+        float(selected_by_seed[seed]["final_average_validation_accuracy"])
+        - float(reference_by_seed[seed]["final_average_validation_accuracy"])
+        for seed in seeds
+    ]
+    forgetting_differences = [
+        float(selected_by_seed[seed]["average_validation_forgetting"])
+        - float(reference_by_seed[seed]["average_validation_forgetting"])
+        for seed in seeds
+    ]
+    return {
+        "reference_method": reference_method,
+        "seeds": seeds,
+        "final_average_validation_accuracy_difference_ewc_minus_reference": {
+            **_aggregate_metric(accuracy_differences),
+            "per_seed": dict(zip(seeds, accuracy_differences, strict=True)),
+        },
+        "average_validation_forgetting_difference_ewc_minus_reference": {
+            **_aggregate_metric(forgetting_differences),
+            "per_seed": dict(zip(seeds, forgetting_differences, strict=True)),
+        },
     }
 
 
