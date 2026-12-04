@@ -826,10 +826,38 @@ def _write_results(
     dataset_metadata: dict[str, Any],
     configuration: dict[str, Any],
     runs: Sequence[dict[str, Any]],
+    reference_runs: Sequence[dict[str, Any]],
     summaries: Sequence[dict[str, Any]],
     selected: dict[str, Any],
+    paired_comparisons: dict[str, Any],
     runtime_metadata: dict[str, Any],
 ) -> dict[str, Any]:
+    reference_summaries: dict[str, dict[str, Any]] = {}
+    for method in ("naive", "replay"):
+        group = [run for run in reference_runs if run["method"] == method]
+        if not group:
+            raise ValueError(f"no paired reference runs were produced for {method}")
+        reference_summaries[method] = {
+            "seed_count": len(group),
+            "final_average_validation_accuracy": _aggregate_metric(
+                [float(run["final_average_validation_accuracy"]) for run in group]
+            ),
+            "average_validation_forgetting": _aggregate_metric(
+                [float(run["average_validation_forgetting"]) for run in group]
+            ),
+            "runtime_seconds": _aggregate_metric(
+                [float(run["runtime_seconds"]) for run in group]
+            ),
+            "total_samples_processed": _aggregate_metric(
+                [float(run["training"]["total_samples_processed"]) for run in group]
+            ),
+            "optimizer_steps": _aggregate_metric(
+                [float(run["training"]["optimizer_steps"]) for run in group]
+            ),
+            "replay_state_bytes": _aggregate_metric(
+                [float(run["replay"]["state_bytes"]) for run in group]
+            ),
+        }
     output_dir.mkdir(parents=True, exist_ok=True)
     payload = {
         "benchmark": "split-mnist-ewc-validation-only-sweep",
@@ -838,8 +866,11 @@ def _write_results(
         "configuration": configuration,
         "runtime": runtime_metadata,
         "runs": list(runs),
+        "reference_runs": list(reference_runs),
+        "reference_summaries": reference_summaries,
         "configuration_summaries": list(summaries),
         "selected_configuration": selected,
+        "paired_comparisons": paired_comparisons,
         "selection_rule": (
             "maximize mean final average validation accuracy; break ties by lower mean "
             "validation average forgetting, then lower mean runtime"
@@ -856,6 +887,7 @@ def _write_results(
 
     csv_path = output_dir / "results.csv"
     fieldnames = [
+        "method",
         "seed",
         "ewc_strength",
         "fisher_max_samples_per_task",
@@ -874,6 +906,7 @@ def _write_results(
         for run in runs:
             writer.writerow(
                 {
+                    "method": run["method"],
                     "seed": run["seed"],
                     "ewc_strength": run["ewc_strength"],
                     "fisher_max_samples_per_task": run["fisher_max_samples_per_task"],
@@ -890,6 +923,26 @@ def _write_results(
                     ],
                     "fisher_estimation_seconds": run["ewc"]["fisher_estimation_seconds"],
                     "ewc_state_bytes": run["ewc"]["state_bytes"],
+                    "runtime_seconds": run["runtime_seconds"],
+                }
+            )
+
+        for run in reference_runs:
+            writer.writerow(
+                {
+                    "method": run["method"],
+                    "seed": run["seed"],
+                    "ewc_strength": "",
+                    "fisher_max_samples_per_task": "",
+                    "final_average_validation_accuracy": run[
+                        "final_average_validation_accuracy"
+                    ],
+                    "average_validation_forgetting": run["average_validation_forgetting"],
+                    "validation_backward_transfer": run["validation_backward_transfer"],
+                    "mean_penalty_to_task_loss_ratio": "",
+                    "mean_ewc_to_task_gradient_norm_ratio": "",
+                    "fisher_estimation_seconds": 0.0,
+                    "ewc_state_bytes": 0,
                     "runtime_seconds": run["runtime_seconds"],
                 }
             )
@@ -930,6 +983,62 @@ def _write_results(
             f"{forgetting['sample_standard_deviation'] or 0.0:.4f} | "
             f"{runtime['mean']:.2f} s |"
         )
+    lines.extend(
+        [
+            "",
+            "## Validation-only reference strategies",
+            "",
+            "| Method | Final average validation accuracy | Average forgetting | Runtime | "
+            "Samples processed | Optimizer steps | Replay memory |",
+            "|---|---:|---:|---:|---:|---:|---:|",
+        ]
+    )
+    for method in ("naive", "replay"):
+        item = reference_summaries[method]
+        accuracy = item["final_average_validation_accuracy"]
+        forgetting = item["average_validation_forgetting"]
+        runtime = item["runtime_seconds"]
+        samples = item["total_samples_processed"]
+        steps = item["optimizer_steps"]
+        memory = item["replay_state_bytes"]
+        lines.append(
+            f"| {method} | {accuracy['mean']:.4f} ± "
+            f"{accuracy['sample_standard_deviation'] or 0.0:.4f} | "
+            f"{forgetting['mean']:.4f} ± "
+            f"{forgetting['sample_standard_deviation'] or 0.0:.4f} | "
+            f"{runtime['mean']:.2f} s | {samples['mean']:.0f} | "
+            f"{steps['mean']:.0f} | {memory['mean']:.0f} bytes |"
+        )
+    lines.extend(
+        [
+            "",
+            "## Paired selected-EWC comparisons",
+            "",
+            "Differences are selected EWC minus each reference, paired by run seed. "
+            "Positive accuracy is better; negative forgetting is better.",
+            "",
+            "| Reference | Accuracy difference (percentage points) | Forgetting difference |",
+            "|---|---:|---:|",
+        ]
+    )
+    for method in ("naive", "replay"):
+        comparison = paired_comparisons[method]
+        accuracy = comparison[
+            "final_average_validation_accuracy_difference_ewc_minus_reference"
+        ]
+        forgetting = comparison[
+            "average_validation_forgetting_difference_ewc_minus_reference"
+        ]
+        accuracy_sd = accuracy["sample_standard_deviation"]
+        forgetting_sd = forgetting["sample_standard_deviation"]
+        accuracy_sd_text = 0.0 if accuracy_sd is None else accuracy_sd * 100.0
+        forgetting_sd_text = 0.0 if forgetting_sd is None else forgetting_sd
+        lines.append(
+            f"| {method} | {accuracy['mean'] * 100.0:.2f} ± "
+            f"{accuracy_sd_text:.2f} pp | {forgetting['mean']:.4f} ± "
+            f"{forgetting_sd_text:.4f} |"
+        )
+
     lines.extend(
         [
             "",
@@ -1004,9 +1113,10 @@ def run_ewc_validation_sweep(
     epochs_per_task: int = 3,
     batch_size: int = 128,
     learning_rate: float = 1e-3,
+    replay_capacity: int = 500,
     device: str = "cpu",
 ) -> dict[str, Any]:
-    """Run the predeclared grid and select configurations with validation only."""
+    """Run EWC candidates plus paired Naive/Replay validation-only controls."""
 
     if len(tasks) != 5:
         raise ValueError("Split-MNIST sweep requires exactly five validation tasks")
@@ -1027,8 +1137,8 @@ def run_ewc_validation_sweep(
         for value in fisher_budgets
     ):
         raise ValueError("Fisher budgets must be positive integers")
-    if epochs_per_task < 1 or batch_size < 1:
-        raise ValueError("epochs_per_task and batch_size must be positive")
+    if epochs_per_task < 1 or batch_size < 1 or replay_capacity < 1:
+        raise ValueError("epochs_per_task, batch_size, and replay_capacity must be positive")
     if not math.isfinite(learning_rate) or learning_rate <= 0.0:
         raise ValueError("learning_rate must be finite and greater than zero")
     if dataset_metadata.get("official_test_partition_loaded") is not False:
@@ -1047,6 +1157,22 @@ def run_ewc_validation_sweep(
         code_revision = revision.stdout.strip() if revision.returncode == 0 else None
     except (OSError, subprocess.TimeoutExpired):
         code_revision = None
+
+    reference_runs: list[dict[str, Any]] = []
+    for strategy in ("naive", "replay"):
+        for seed in seeds:
+            reference_runs.append(
+                _run_reference_strategy(
+                    tasks,
+                    strategy=strategy,
+                    seed=seed,
+                    epochs_per_task=epochs_per_task,
+                    batch_size=batch_size,
+                    learning_rate=learning_rate,
+                    replay_capacity=replay_capacity,
+                    device=device,
+                )
+            )
 
     runs: list[dict[str, Any]] = []
     for fisher_budget in fisher_budgets:
@@ -1067,6 +1193,21 @@ def run_ewc_validation_sweep(
 
     summaries = _aggregate_configurations(runs)
     selected = _select_best_configuration(summaries)
+    selected_runs = [
+        run
+        for run in runs
+        if float(run["ewc_strength"]) == float(selected["ewc_strength"])
+        and int(run["fisher_max_samples_per_task"])
+        == int(selected["fisher_max_samples_per_task"])
+    ]
+    paired_comparisons = {
+        strategy: _paired_comparison(
+            selected_runs,
+            reference_runs,
+            reference_method=strategy,
+        )
+        for strategy in ("naive", "replay")
+    }
     configuration = {
         "seeds": list(seeds),
         "ewc_strengths": list(ewc_strengths),
@@ -1077,6 +1218,7 @@ def run_ewc_validation_sweep(
         "epochs_per_task": epochs_per_task,
         "batch_size": batch_size,
         "learning_rate": learning_rate,
+        "replay_capacity": replay_capacity,
         "optimizer": "AdamW",
         "weight_decay": 1e-4,
         "model": {
@@ -1108,8 +1250,10 @@ def run_ewc_validation_sweep(
         dataset_metadata=dataset_metadata,
         configuration=configuration,
         runs=runs,
+        reference_runs=reference_runs,
         summaries=summaries,
         selected=selected,
+        paired_comparisons=paired_comparisons,
         runtime_metadata=runtime_metadata,
     )
 
@@ -1137,6 +1281,7 @@ def _parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--epochs-per-task", type=int, default=3)
     parser.add_argument("--batch-size", type=int, default=128)
+    parser.add_argument("--replay-capacity", type=int, default=500)
     parser.add_argument("--learning-rate", type=float, default=1e-3)
     parser.add_argument("--validation-fraction", type=float, default=0.1)
     parser.add_argument("--split-seed", type=int, default=42)
@@ -1170,9 +1315,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         epochs_per_task=args.epochs_per_task,
         batch_size=args.batch_size,
         learning_rate=args.learning_rate,
+        replay_capacity=args.replay_capacity,
         device=args.device,
     )
-    print(f"Completed {len(payload['runs'])} validation-only EWC trials.")
+    print(
+        f"Completed {len(payload['runs'])} EWC candidates and "
+        f"{len(payload['reference_runs'])} paired reference trials."
+    )
     print(f"Selected configuration: {payload['selected_configuration']}")
     print(f"Results: {args.output_dir.resolve()}")
     return 0
