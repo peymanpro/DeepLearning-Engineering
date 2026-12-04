@@ -4,7 +4,7 @@
 
 For a sequence of T tasks, define A[i, j] as the evaluation score on task j after completing training stage i. Rows represent the training stage; columns represent the evaluated task. The package's `run_task_sequence` runner returns this square matrix after training each task in order.
 
-The runner also evaluates every task validation loader before any task has been trained and stores those values separately as `baseline_accuracies`. These baselines are used for forward-transfer calculation. Future-task validation sets are evaluated for reporting only; they must never be used for optimization, early stopping, checkpoint selection, or hyperparameter tuning.
+The generic sequential runner evaluates every task validation loader before any task has been trained and stores those values separately as `baseline_accuracies`. These baselines are used for forward-transfer calculation. Under Protocol A, future-task validation sets are evaluated for reporting only; they must not be used for optimization, early stopping, checkpoint selection, or hyperparameter tuning. The separate EWC tuning study below uses Protocol B and has its own explicit validation-access policy; it does not silently change the generic runner contract.
 
 All scores in a matrix and its baselines must use the same metric, dataset split, and scale. For accuracy, use either fractions or percentages consistently.
 
@@ -59,6 +59,49 @@ The default five-seed, three-strategy CLI has now completed a real MNIST executi
 
 The measured report includes the complete accuracy matrices, per-seed results, 95% Student-t intervals, runtime and memory/sample accounting, and provenance: [Split-MNIST five-seed results](../experiments/results/split-mnist-five-seed-2026-12-04.md). The run used Protocol A, so the intervals characterize training-seed variability conditional on the fixed partition and not partition-selection uncertainty. The separate CI smoke test remains synthetic and is not itself an MNIST performance measurement.
 
+## EWC hyperparameter study: Protocol B — validation-only tuning
+
+The EWC diagnostic and sweep harness at benchmarks/continual_learning/ewc_validation_sweep.py is a separate exploratory protocol. It does not change the already published Protocol A results.
+
+### Data-access policy
+
+- Load the official MNIST training partition only (TorchVision train=True).
+- Derive the five task-specific train/validation partitions from that training source with fixed split_seed=42.
+- Do not load, inspect, score, or report the official MNIST test partition during the sweep.
+- Train model weights and estimate Fisher only from the current task training partition.
+- After completing task i, evaluate validation only for tasks 1 through i. Future-task validation scores are not computed or used before their task has been trained. The task-specific validation datasets are constructed from the training source up front, but the sweep does not evaluate them early or use them for selection.
+- Use a fixed epoch budget for every candidate. Do not select epochs, stop early, or checkpoint-select using validation.
+
+### Paired candidate comparison and selection
+
+All candidate configurations share the same task partitions, task order, model architecture, optimizer, training budget, and configured run seeds. The default grid is EWC strengths 0, 1, 10, and 100 crossed with Fisher budgets 256 and 1024 samples per completed task. The zero-strength configuration is an explicit no-regularization control within the same training path.
+
+The selection rule is declared before the experiment: maximize mean final average validation accuracy across the five tasks; break ties by lower mean validation average forgetting, then lower mean runtime. Report all candidates and all seeds, not only the selected configuration. In addition to the 40 EWC candidate runs (eight configurations × five seeds), run Naive and Algorithm R Replay reference controls once per seed with the same model, optimizer, task partitions, task order, and epoch budget. Compare the selected EWC candidate with both references using paired per-seed differences in final average validation accuracy and average forgetting. Report replay examples, optimizer steps, memory, Fisher estimation time, EWC state bytes, and total runtime so that the strategies' different costs are visible. The sweep records task loss, scaled EWC penalty, total loss, penalty-to-task-loss ratio, separate task/EWC gradient norms and their ratio, gradient cosine similarity, Fisher distributions, Fisher-estimation time, EWC state bytes, and per-task validation accuracy.
+
+The validation accuracy matrix is lower triangular: a cell for a future task at an earlier stage is null, not evaluated. Validation average forgetting and backward transfer are calculated only from observed entries after a task has been learned. This preserves the no-future-validation-peeking rule. The selected EWC configuration and the Naive/Replay controls are evaluated on the same Validation partitions; because EWC selection and the paired comparisons use those same outcomes, the deltas are exploratory and do not represent an independent confirmatory test.
+
+### Interpretation boundary
+
+Protocol B is an exploratory hyperparameter study on the same MNIST training source as the earlier Split-MNIST experiment. The previously published test results have already been inspected, so this sweep is not an independent confirmation of those results. Do not use the published test numbers as a selection criterion, and do not claim independent test confirmation from Protocol B. Confirmatory claims require a distinct untouched dataset or benchmark.
+
+### Measured Protocol B outcome (2026-12-04)
+
+The completed sweep evaluated 40 EWC candidates (four strengths × two Fisher budgets × five seeds) and ten paired reference runs. The predeclared selection rule chose diagonal empirical-Fisher EWC with strength 10 and 256 Fisher samples per completed task.
+
+| Method | Final average validation accuracy | Average validation forgetting |
+|---|---:|---:|
+| Selected EWC (10, 256) | 19.739% ± 0.073 pp | 99.194% ± 0.025 pp |
+| Naive | 19.664% ± 0.053 pp | 99.190% ± 0.020 pp |
+| Algorithm R Replay | 58.712% ± 3.633 pp | 50.333% ± 4.503 pp |
+
+The selected EWC run ended at 0% validation accuracy on Tasks 1–4, despite 98.695% on Task 5. Its paired accuracy delta against Naive was +0.075 pp; its paired forgetting delta was +0.004 pp (slightly worse), with a 95% paired Student-t interval that crosses zero for forgetting. Replay retained meaningful accuracy on earlier tasks and was much stronger overall.
+
+For the selected EWC candidate, the penalty/task-loss ratio averaged 0.696 and the EWC/task-gradient-norm ratio averaged 0.549. This indicates a non-zero regularization signal in the measured first-batch-per-epoch probes, but it did not produce retention in this configuration. Four separate per-task Fisher constraints occupied 7.18 MiB of tensor payload; this excludes process RSS and Python overhead.
+
+See the [full measured report](../experiments/results/ewc-validation-only-sweep-2026-12-04.md) and [aggregate CSV](../experiments/results/ewc-validation-only-sweep-summary.csv). The [Sweep #33 artifact](https://github.com/peymanpro/DeepLearning-Engineering/actions/runs/47244392475) contains the detailed per-run/per-epoch JSON and is retained through 2026-12-18 01:39:30 UTC.
+
+The selected configuration and paired comparisons use the same five-seed validation outcomes; selection therefore introduces optimism. Treat this as a scoped negative result for the tested MLP, task order, optimizer, budget, diagonal Fisher estimator and per-task-constraint policy—not a general verdict on EWC. Independent confirmation requires a separate untouched dataset or benchmark.
+
 ## Protocol requirements
 
 A score is meaningful only when the experiment records:
@@ -75,4 +118,4 @@ Do not compare continual-learning methods using different task orders, memory bu
 
 ## Current implementation boundary
 
-The package provides matrix-based metrics, a generic sequential task runner, a bounded reservoir replay buffer, diagonal empirical-Fisher EWC, and a separate Split-MNIST benchmark harness. EWC estimates per-example gradients for one reference task, stores CPU reference/Fisher tensors, and exposes a callable quadratic penalty for the training objective. The EWC estimator accepts the training engine's positional or named-input `BatchLike` contract, including mappings such as `{"sequences": ..., "lengths": ...}`. The replay buffer accepts either a feature tensor or a mapping of named tensors and returns sampled values with the same structure. Its version 2 state loader remains backward-compatible with version 1 tensor-only states. The benchmark smoke test uses synthetic inputs; real multi-seed MNIST measurements, broader datasets, class-balanced replay, coreset selection, and Online EWC remain outstanding.
+The package provides matrix-based metrics, a generic sequential task runner, a bounded reservoir replay buffer, diagonal empirical-Fisher EWC, and a separate Split-MNIST benchmark harness. EWC estimates per-example gradients for one reference task, stores CPU reference/Fisher tensors, and exposes a callable quadratic penalty for the training objective. The EWC estimator accepts the training engine's positional or named-input `BatchLike` contract, including mappings such as `{"sequences": ..., "lengths": ...}`. The replay buffer accepts either a feature tensor or a mapping of named tensors and returns sampled values with the same structure. Its version 2 state loader remains backward-compatible with version 1 tensor-only states. The benchmark smoke test uses synthetic inputs. Real multi-seed MNIST measurements for Protocol A are published; validation-only EWC tuning under Protocol B is a separate exploratory experiment. Broader datasets, class-balanced replay, coreset selection, and Online EWC remain outstanding.
