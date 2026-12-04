@@ -7,6 +7,12 @@ on:
     paths:
       - benchmarks/continual_learning/ewc_validation_sweep.py
       - .github/workflows/ewc-validation-sweep-once.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - benchmarks/continual_learning/ewc_validation_sweep.py
+      - .github/workflows/ewc-validation-sweep-once.yml
 
 concurrency:
   group: ewc-validation-${{ github.ref }}
