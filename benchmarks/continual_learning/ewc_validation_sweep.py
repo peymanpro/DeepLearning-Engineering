@@ -213,9 +213,7 @@ def _gradient_probe(
     penalty_norm = _gradient_norm(penalty_gradients)
 
     dot_product = 0.0
-    for task_gradient, penalty_gradient in zip(
-        task_gradients, penalty_gradients, strict=True
-    ):
+    for task_gradient, penalty_gradient in zip(task_gradients, penalty_gradients, strict=True):
         if task_gradient is not None and penalty_gradient is not None:
             dot_product += float(
                 (task_gradient.detach().double() * penalty_gradient.detach().double())
